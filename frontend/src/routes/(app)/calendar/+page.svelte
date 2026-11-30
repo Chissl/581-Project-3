@@ -12,12 +12,12 @@
 	import Modal from '#lib/components/Modal.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import Toast from '#lib/components/Toast.svelte';
-	import WeekStrip from '#lib/components/WeekStrip.svelte';
+	import MonthGrid from '#lib/components/MonthGrid.svelte';
 	import EventForm from '#lib/components/EventForm.svelte';
 	import ChoreForm from '#lib/components/ChoreForm.svelte';
 	import { api } from '#lib/api.js';
 	import { session } from '#lib/session.svelte.js';
-	import { todayISO, addDays, weekStart, weekDays, timeLabel, shortDate } from '#lib/format.js';
+	import { todayISO, addDays, weekStart, timeLabel, shortDate } from '#lib/format.js';
 
 	let events = $state(null);
 	let chores = $state([]);
@@ -25,12 +25,12 @@
 	let toast = $state('');
 	let showChores = $state(true);
 	let start = $state(weekStart(todayISO()));
-	let dialog = $state(null); // { kind: 'event' | 'chore', item }
+	let dialog = $state(null); // { kind: 'event' | 'chore', item, date }
 	let dialogOpen = $state(false);
 
 	const today = todayISO();
-	let members = $derived(session.household.members);
-	let meId = $derived(session.user.id);
+	let members = $derived(session.household?.members ?? []);
+	let meId = $derived(session.user?.id);
 	const nameOf = (id) => members.find((m) => m.id === id)?.name ?? 'Former roommate';
 	const first = (id) => (id === meId ? 'You' : nameOf(id).split(' ')[0]);
 	const kindIcon = { quiet: Moon, guest: UserRound, party: PartyPopper, other: Sparkles };
@@ -50,10 +50,12 @@
 
 	const timeRange = (e) => (e.ends_at ? `${timeLabel(e.starts_at)} to ${timeLabel(e.ends_at)}` : timeLabel(e.starts_at));
 
-	let days = $derived(weekDays(start));
-	let rangeLabel = $derived(`${shortDate(start)} to ${shortDate(addDays(start, 6))}`);
+	const SPAN = 35; // five weeks, so you always see the next month or so
+	let rangeLabel = $derived(`${shortDate(start)} to ${shortDate(addDays(start, SPAN - 1))}`);
+	// "21:00" -> "9p", "18:30" -> "6:30p" for the small calendar chips
+	const shortTime = (t) => timeLabel(t).replace(' am', 'a').replace(' pm', 'p');
 
-	let weekItems = $derived([
+	let gridItems = $derived([
 		...(events ?? []).map((e) => ({
 			key: `e${e.id}`,
 			date: e.starts_at.slice(0, 10),
@@ -61,6 +63,7 @@
 			kind: e.kind,
 			title: e.title,
 			meta: timeRange(e),
+			short: shortTime(e.starts_at),
 			sort: e.starts_at,
 			raw: e
 		})),
@@ -80,8 +83,8 @@
 		(events ?? []).filter((e) => e.starts_at.slice(0, 10) >= today && e.starts_at.slice(0, 10) <= addDays(today, 30))
 	);
 
-	function open(kind, item = null) {
-		dialog = { kind, item };
+	function open(kind, item = null, date = null) {
+		dialog = { kind, item, date };
 		dialogOpen = true;
 	}
 	async function saved(message) {
@@ -102,15 +105,15 @@
 
 <div class="bar">
 	<div class="nav">
-		<button class="icon-btn" onclick={() => (start = addDays(start, -7))} aria-label="Previous week">
+		<button class="icon-btn" onclick={() => (start = addDays(start, -SPAN))} aria-label="Previous five weeks">
 			<ChevronLeft size={18} />
 		</button>
-		<button class="icon-btn" onclick={() => (start = addDays(start, 7))} aria-label="Next week">
+		<button class="icon-btn" onclick={() => (start = addDays(start, SPAN))} aria-label="Next five weeks">
 			<ChevronRight size={18} />
 		</button>
 		<h2 class="range num">{rangeLabel}</h2>
 		{#if start !== weekStart(today)}
-			<Button variant="ghost" size="sm" onclick={() => (start = weekStart(today))}>This week</Button>
+			<Button variant="ghost" size="sm" onclick={() => (start = weekStart(today))}>Today</Button>
 		{/if}
 	</div>
 	<label class="toggle">
@@ -122,11 +125,12 @@
 {#if events === null && !loadError}
 	<div class="skeleton" aria-busy="true" aria-label="Loading"></div>
 {:else}
-	<WeekStrip
-		{days}
+	<MonthGrid
+		{start}
 		{today}
-		items={weekItems}
+		items={gridItems}
 		onselect={(item) => open(item.type, item.raw)}
+		onadd={(iso) => open('event', null, iso)}
 	/>
 
 	<section class="upcoming" aria-labelledby="up-h">
@@ -164,7 +168,7 @@
 	title={dialog?.kind === 'chore' ? 'Edit chore' : dialog?.item ? 'Edit event' : 'Add an event'}
 >
 	{#if dialogOpen && dialog?.kind === 'event'}
-		<EventForm event={dialog.item} defaultDate={start <= today && today <= addDays(start, 6) ? today : start} onsaved={saved} oncancel={() => (dialogOpen = false)} />
+		<EventForm event={dialog.item} defaultDate={dialog.date ?? (start <= today && today <= addDays(start, SPAN - 1) ? today : start)} onsaved={saved} oncancel={() => (dialogOpen = false)} />
 	{:else if dialogOpen && dialog?.kind === 'chore'}
 		<ChoreForm {members} {meId} chore={dialog.item} onsaved={saved} oncancel={() => (dialogOpen = false)} />
 	{/if}
@@ -357,6 +361,9 @@
 		}
 		.badge {
 			display: none;
+		}
+		.upcoming {
+			display: none; /* the day list above already shows these */
 		}
 	}
 </style>

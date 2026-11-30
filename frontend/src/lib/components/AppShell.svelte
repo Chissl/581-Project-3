@@ -28,6 +28,8 @@
 		href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href);
 </script>
 
+<a class="skip" href="#main">Skip to content</a>
+
 <div class="shell">
 	<nav class="rail" aria-label="Main">
 		<a class="mark" href="/" aria-label="Roommate Manager home">
@@ -66,7 +68,7 @@
 		</div>
 	</nav>
 
-	<main class="canvas">
+	<main class="canvas" id="main" tabindex="-1">
 		{@render children?.()}
 	</main>
 </div>
@@ -76,6 +78,26 @@
 </Modal>
 
 <style>
+	/* hidden until a keyboard user tabs to it */
+	.skip {
+		position: fixed;
+		top: 8px;
+		left: 8px;
+		z-index: 100;
+		padding: var(--sp-2) var(--sp-4);
+		border-radius: var(--r-sm);
+		background: var(--lime);
+		color: var(--on-accent);
+		font-weight: 600;
+		text-decoration: none;
+		transform: translateY(-150%);
+	}
+	.skip:focus-visible {
+		transform: none;
+	}
+	.canvas:focus {
+		outline: none;
+	}
 	.shell {
 		min-height: 100dvh;
 		display: grid;

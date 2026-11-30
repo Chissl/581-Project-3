@@ -8,7 +8,7 @@
 	import Button from '#lib/components/Button.svelte';
 	import Input from '#lib/components/Input.svelte';
 	import Notice from '#lib/components/Notice.svelte';
-	import { login } from '#lib/session.svelte.js';
+	import { login, session } from '#lib/session.svelte.js';
 
 	let email = $state('');
 	let password = $state('');
@@ -41,6 +41,10 @@
 <h1 class="auth-title">Log in</h1>
 <p class="auth-sub">Pick up where your house left off.</p>
 
+{#if session.expired}
+	<div class="expired"><Notice tone="info">You were logged out because your session ended. Log in again to keep going.</Notice></div>
+{/if}
+
 <form class="auth-form" onsubmit={submit} novalidate>
 	<Input label="Email" type="email" autocomplete="email" bind:value={email} error={errors.email} />
 	<Input
@@ -55,3 +59,9 @@
 </form>
 
 <p class="auth-switch">New here? <a href="/register">Create an account</a></p>
+
+<style>
+	.expired {
+		margin: calc(var(--sp-4) * -1) 0 var(--sp-6);
+	}
+</style>

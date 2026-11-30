@@ -106,3 +106,20 @@ def test_other_household_is_locked_out(house, make_client):
     assert stranger.delete(f"/api/expenses/{exp_id}").status_code == 404
     # can't add an expense split with people outside their house
     assert add(stranger, stranger_id, [ids["Will"]]).status_code == 400
+
+
+def test_custom_split_through_api(house):
+    c, ids = house
+    r = c["Will"].post("/api/expenses", json={
+        "description": "Groceries", "amount": "80", "spent_on": TODAY, "paid_by": ids["Will"],
+        "custom": {str(ids["Will"]): "20", str(ids["Jaydee"]): "60", str(ids["Ethan"]): ""},
+    })
+    assert r.status_code == 201
+    assert c["Jaydee"].get("/api/expenses").json()["my_balance"] == -6000
+    assert c["Ethan"].get("/api/expenses").json()["my_balance"] == 0
+
+    bad = c["Will"].post("/api/expenses", json={
+        "description": "Oops", "amount": "80", "spent_on": TODAY, "paid_by": ids["Will"],
+        "custom": {str(ids["Will"]): "20"},
+    })
+    assert bad.status_code == 400 and "short" in bad.json()["error"]

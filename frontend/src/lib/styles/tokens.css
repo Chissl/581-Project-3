@@ -24,7 +24,7 @@
 	--line-strong: #3a3a42;
 	--ink: #f2f2ee;
 	--ink-muted: #a3a3ab;
-	--ink-faint: #82828b;
+	--ink-faint: #8e8e97; /* AA (4.5:1) even on the input background */
 	--on-accent: #0e0e10; /* text sitting on lime / lavender / pastel fills */
 
 	/* accents */

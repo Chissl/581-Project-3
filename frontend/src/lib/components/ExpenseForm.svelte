@@ -29,7 +29,13 @@
 		amount: expense ? centsToInput(expense.amount_cents) : '',
 		spentOn: expense?.spent_on ?? todayISO(),
 		paidBy: expense?.paid_by ?? meId,
-		splitWith: expense ? expense.splits.map((s) => s.user_id) : members.map((m) => m.id)
+		splitWith: expense ? expense.splits.map((s) => s.user_id) : members.map((m) => m.id),
+		// an existing expense with uneven shares opens in custom mode
+		mode:
+			expense && Math.max(...expense.splits.map((s) => s.amount_cents)) - Math.min(...expense.splits.map((s) => s.amount_cents)) > 1
+				? 'custom'
+				: 'equal',
+		custom: Object.fromEntries((expense?.splits ?? []).map((s) => [s.user_id, centsToInput(s.amount_cents)]))
 	}));
 	const editing = start.editing;
 	let description = $state(start.description);
@@ -37,15 +43,22 @@
 	let spentOn = $state(start.spentOn);
 	let paidBy = $state(start.paidBy);
 	let splitWith = $state(start.splitWith);
+	let mode = $state(start.mode);
+	let custom = $state(start.custom);
 
 	let errors = $state({});
 	let formError = $state('');
 	let busy = $state(false);
 	let confirmDelete = $state(false);
 
+	const toCents = (v) => Math.round(parseFloat(String(v ?? '').replace(/[$,]/g, '')) * 100) || 0;
+	let totalCents = $derived(toCents(amount));
+	// how much of the total the custom shares still need to cover
+	let remaining = $derived(totalCents - members.reduce((sum, m) => sum + toCents(custom[m.id]), 0));
+
 	// live preview of the per-person share (server does the real math)
 	let preview = $derived.by(() => {
-		const cents = Math.round(parseFloat(String(amount).replace(/[$,]/g, '')) * 100);
+		const cents = totalCents;
 		if (!cents || cents < 0 || !splitWith.length) return '';
 		const each = Math.floor(cents / splitWith.length);
 		const extra = cents % splitWith.length ? ' (a cent more for some)' : '';
@@ -55,6 +68,7 @@
 	});
 
 	function toggle(id) {
+		errors.split_with = '';
 		splitWith = splitWith.includes(id) ? splitWith.filter((x) => x !== id) : [...splitWith, id];
 	}
 
@@ -64,11 +78,14 @@
 		formError = '';
 		if (!description.trim()) errors.description = 'Say what it was for';
 		if (!String(amount).trim()) errors.amount = 'Enter an amount';
-		if (!splitWith.length) errors.split_with = 'Pick at least one person to split with';
+		if (mode === 'equal' && !splitWith.length) errors.split_with = 'Pick at least one person to split with';
+		if (mode === 'custom' && totalCents && remaining !== 0)
+			errors.split_with = remaining > 0 ? `${money(remaining)} still needs a person` : `Shares are ${money(remaining)} over the total`;
 		if (Object.keys(errors).length) return;
 
 		busy = true;
 		const body = { description, amount: String(amount), spent_on: spentOn, paid_by: paidBy, split_with: splitWith };
+		if (mode === 'custom') body.custom = Object.fromEntries(members.map((m) => [m.id, String(custom[m.id] ?? '')]));
 		try {
 			if (editing) await api.put(`/expenses/${start.id}`, body);
 			else await api.post('/expenses', body);
@@ -124,21 +141,62 @@
 	/>
 
 	<fieldset>
-		<legend>Split equally between</legend>
-		<div class="chips">
-			{#each members as m (m.id)}
-				{@const on = splitWith.includes(m.id)}
-				<button type="button" class="chip" class:on aria-pressed={on} onclick={() => toggle(m.id)}>
-					<Avatar name={m.name} id={m.id} size={24} />
-					{m.id === meId ? 'You' : m.name.split(' ')[0]}
-					{#if on}<Check size={14} strokeWidth={3} aria-hidden="true" />{/if}
+		<div class="split-head">
+			<legend>Split</legend>
+			<div class="modes" role="group" aria-label="How to split">
+				<button type="button" class:on={mode === 'equal'} aria-pressed={mode === 'equal'} onclick={() => (mode = 'equal')}>
+					Equally
 				</button>
-			{/each}
+				<button type="button" class:on={mode === 'custom'} aria-pressed={mode === 'custom'} onclick={() => (mode = 'custom')}>
+					Custom amounts
+				</button>
+			</div>
 		</div>
+
+		{#if mode === 'equal'}
+			<div class="chips">
+				{#each members as m (m.id)}
+					{@const on = splitWith.includes(m.id)}
+					<button type="button" class="chip" class:on aria-pressed={on} onclick={() => toggle(m.id)}>
+						<Avatar name={m.name} id={m.id} size={24} />
+						{m.id === meId ? 'You' : m.name.split(' ')[0]}
+						{#if on}<Check size={14} strokeWidth={3} aria-hidden="true" />{/if}
+					</button>
+				{/each}
+			</div>
+		{:else}
+			<ul class="shares">
+				{#each members as m (m.id)}
+					<li>
+						<label for="share-{m.id}">
+							<Avatar name={m.name} id={m.id} size={24} />
+							{m.id === meId ? 'You' : m.name.split(' ')[0]}
+						</label>
+						<span class="share-input">
+							<span aria-hidden="true">$</span>
+							<input
+								id="share-{m.id}"
+								inputmode="decimal"
+								placeholder="0.00"
+								bind:value={custom[m.id]}
+								oninput={() => (errors.split_with = '')}
+							/>
+						</span>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+
 		{#if errors.split_with}
 			<p class="err">{errors.split_with}</p>
-		{:else if preview}
+		{:else if mode === 'equal' && preview}
 			<p class="preview num">{preview}</p>
+		{:else if mode === 'custom' && totalCents}
+			<p class="preview num" class:ok={remaining === 0} class:over={remaining < 0}>
+				{#if remaining === 0}All {money(totalCents)} assigned
+				{:else if remaining > 0}{money(remaining)} left to assign
+				{:else}{money(remaining)} over the total{/if}
+			</p>
 		{/if}
 	</fieldset>
 
@@ -235,6 +293,97 @@
 		margin-top: var(--sp-2);
 		font-size: var(--text-sm);
 		color: var(--ink-muted);
+	}
+	.preview.ok {
+		color: var(--owed);
+	}
+	.preview.over {
+		color: var(--owe);
+	}
+	.split-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--sp-3);
+		margin-bottom: var(--sp-2);
+	}
+	.split-head legend {
+		float: left; /* lets the legend sit in a flex row */
+		margin: 0;
+	}
+	.modes {
+		display: flex;
+		gap: 2px;
+		padding: 3px;
+		border-radius: var(--r-sm);
+		background: var(--surface-sunk);
+	}
+	.modes button {
+		height: 28px;
+		padding: 0 var(--sp-3);
+		border: none;
+		border-radius: 4px;
+		background: none;
+		color: var(--ink-muted);
+		font-size: var(--text-xs);
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.modes button:hover {
+		color: var(--ink);
+	}
+	.modes button.on {
+		background: var(--surface);
+		color: var(--ink);
+		box-shadow: 0 0 0 1px var(--line-strong);
+	}
+	.shares {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--sp-2);
+	}
+	.shares li {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--sp-3);
+	}
+	.shares label {
+		display: flex;
+		align-items: center;
+		gap: var(--sp-2);
+		font-size: var(--text-sm);
+		font-weight: 600;
+	}
+	.share-input {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		width: 140px;
+		height: 40px;
+		padding: 0 var(--sp-3);
+		border: 1px solid var(--line);
+		border-radius: var(--r-sm);
+		background: var(--surface-sunk);
+		color: var(--ink-muted);
+	}
+	.share-input:focus-within {
+		border-color: var(--lime);
+	}
+	.share-input input {
+		flex: 1;
+		min-width: 0;
+		border: none;
+		background: none;
+		color: var(--ink);
+		font-variant-numeric: tabular-nums;
+		text-align: right;
+		outline: none;
+	}
+	.share-input input:focus-visible {
+		box-shadow: none; /* the wrapper shows focus instead */
 	}
 	.err {
 		margin-top: var(--sp-2);

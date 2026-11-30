@@ -25,6 +25,8 @@ class ExpenseBody(BaseModel):
     spent_on: str = ""
     paid_by: Optional[int] = None
     split_with: list[int] = []
+    # custom split: {user_id: "12.50"}; when present it replaces the equal split
+    custom: Optional[dict[int, str]] = None
 
 
 class PaymentBody(BaseModel):
@@ -41,14 +43,16 @@ def overview(user=Depends(current_user)):
 
 @router.post("/expenses", status_code=201)
 def create(body: ExpenseBody, user=Depends(current_user)):
-    new_id = expenses.create(user, body.description, body.amount, body.spent_on, body.paid_by, body.split_with)
+    new_id = expenses.create(
+        user, body.description, body.amount, body.spent_on, body.paid_by, body.split_with, body.custom
+    )
     return {"id": new_id}
 
 
 @router.put("/expenses/{expense_id}")
 def update(expense_id: int, body: ExpenseBody, user=Depends(current_user)):
     expenses.update(
-        user, expense_id, body.description, body.amount, body.spent_on, body.paid_by, body.split_with
+        user, expense_id, body.description, body.amount, body.spent_on, body.paid_by, body.split_with, body.custom
     )
     return {"ok": True}
 

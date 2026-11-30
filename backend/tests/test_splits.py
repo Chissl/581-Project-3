@@ -9,7 +9,7 @@ Created: 2026-11-30
 import pytest
 
 from app.services.errors import AppError
-from app.services.splits import equal_split, net_balances, parse_amount, simplify
+from app.services.splits import custom_split, equal_split, net_balances, parse_amount, simplify
 
 
 # ---- parse_amount ----
@@ -120,3 +120,26 @@ def test_simplify_transfers_clear_every_balance():
         after[t["to"]] -= t["cents"]
     assert all(v == 0 for v in after.values())
     assert len(transfers) <= len(net) - 1  # never more than n-1 payments
+
+
+# ---- custom_split ----
+
+def test_custom_split_uneven():
+    assert custom_split(8000, {1: "50", 2: "30.00"}) == {1: 5000, 2: 3000}
+
+
+def test_custom_split_skips_blank_and_zero():
+    assert custom_split(1000, {1: "10", 2: "", 3: "0"}) == {1: 1000}
+
+
+@pytest.mark.parametrize("amounts, message", [
+    ({1: "50", 2: "20"}, "$10.00 short"),
+    ({1: "50", 2: "40"}, "$10.00 over"),
+    ({1: "", 2: "0"}, "at least one"),
+    ({1: "abc"}, "number"),
+])
+def test_custom_split_errors(amounts, message):
+    with pytest.raises(AppError) as err:
+        custom_split(8000, amounts)
+    assert message in err.value.message
+    assert err.value.field == "split_with"
