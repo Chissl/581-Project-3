@@ -14,7 +14,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import auth, health, households
+from app.api import auth, expenses, health, households
 from app.data import db
 from app.services.errors import AppError
 
@@ -30,7 +30,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Roommate Manager", lifespan=lifespan)
-for module in (health, auth, households):
+for module in (health, auth, households, expenses):
     app.include_router(module.router, prefix="/api")
 
 

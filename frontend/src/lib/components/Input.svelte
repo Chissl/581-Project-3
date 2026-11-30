@@ -6,9 +6,10 @@
   Created: 2026-11-30
 -->
 <script>
+	import { untrack } from 'svelte';
 	let { label, value = $bindable(''), error = '', hint = '', id, ...rest } = $props();
 
-	const inputId = id ?? `in-${Math.random().toString(36).slice(2, 8)}`;
+	const inputId = untrack(() => id) ?? `in-${Math.random().toString(36).slice(2, 8)}`;
 </script>
 
 <div class="field">
@@ -32,12 +33,15 @@
 	.field {
 		display: grid;
 		gap: 6px;
+		min-width: 0;
 	}
 	label {
 		font-size: var(--text-sm);
 		font-weight: 550;
 	}
 	input {
+		width: 100%;
+		min-width: 0;
 		height: 46px;
 		padding: 0 var(--sp-4);
 		border: 1px solid var(--line);

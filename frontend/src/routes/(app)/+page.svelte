@@ -11,25 +11,54 @@
 	import Card from '#lib/components/Card.svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import Notice from '#lib/components/Notice.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import Toast from '#lib/components/Toast.svelte';
+	import ExpenseForm from '#lib/components/ExpenseForm.svelte';
+	import SettleForm from '#lib/components/SettleForm.svelte';
+	import { onMount } from 'svelte';
+	import { api } from '#lib/api.js';
+	import { money as fmt } from '#lib/format.js';
 	import { session, firstName as first } from '#lib/session.svelte.js';
-	// balances, chores, events etc. are still sample data until phases 3–4
-	import {
-		me,
-		balances,
-		week,
-		today,
-		chores,
-		events,
-		groceries,
-		recentExpenses,
-		firstName,
-		nameOf,
-		money
-	} from '#lib/mock.js';
+	// chores, events and groceries are still sample data until phase 4
+	import { me, week, today, chores, events, groceries, firstName, nameOf } from '#lib/mock.js';
 
 	let groceryList = $state(groceries.map((g) => ({ ...g })));
 
-	let net = $derived(balances.reduce((sum, b) => sum + b.cents, 0));
+	// real money data from the API
+	let moneyData = $state(null);
+	let dialog = $state(null); // { kind: 'add' } | { kind: 'settle', transfer }
+	let dialogOpen = $state(false);
+	let toast = $state('');
+
+	async function loadMoney() {
+		try {
+			moneyData = await api.get('/expenses');
+		} catch {
+			moneyData = null;
+		}
+	}
+	onMount(loadMoney);
+
+	function open(next) {
+		dialog = next;
+		dialogOpen = true;
+	}
+	async function saved(message) {
+		dialogOpen = false;
+		toast = message;
+		await loadMoney();
+	}
+
+	let meId = $derived(session.user.id);
+	let members = $derived(session.household.members);
+	const memberName = (id) => members.find((m) => m.id === id)?.name ?? 'Former roommate';
+	const memberFirst = (id) => (id === meId ? 'You' : memberName(id).split(' ')[0]);
+
+	let net = $derived(moneyData?.my_balance ?? 0);
+	let myTransfers = $derived(
+		moneyData?.transfers.filter((t) => t.from === meId || t.to === meId) ?? []
+	);
+	let recent = $derived(moneyData?.expenses.slice(0, 4) ?? []);
 	let toBuy = $derived(groceryList.filter((g) => !g.bought).length);
 
 	const eventIcon = { quiet: Moon, guest: UserRound, party: PartyPopper, other: Sparkles };
@@ -62,8 +91,8 @@
 		<h1>{greeting}, {first(session.user.name)}</h1>
 	</div>
 	<div class="actions">
-		<Button variant="ghost" icon={Plus}>Add chore</Button>
-		<Button icon={Plus}>Add expense</Button>
+		<Button variant="ghost" icon={Plus} href="/chores">Add chore</Button>
+		<Button icon={Plus} onclick={() => open({ kind: 'add' })}>Add expense</Button>
 	</div>
 </header>
 
@@ -79,34 +108,47 @@
 <section class="money" aria-labelledby="bal-h">
 	<div class="net">
 		<h2 id="bal-h" class="net-label">Your balance</h2>
-		<p class="net-figure num" class:pos={net >= 0} class:neg={net < 0}>
-			{net >= 0 ? '+' : '−'}{money(net)}
+		<p class="net-figure num" class:pos={net > 0} class:neg={net < 0}>
+			{net > 0 ? '+' : net < 0 ? '−' : ''}{fmt(net)}
 		</p>
 		<p class="net-note">
-			{net >= 0 ? 'The house owes you overall.' : 'You owe the house overall.'}
+			{#if net > 0}The house owes you overall.
+			{:else if net < 0}You owe the house overall.
+			{:else}You're all square.{/if}
 		</p>
 	</div>
 
-	<ul class="ledger">
-		{#each balances as b}
-			<li>
-				<Avatar name={nameOf(b.userId)} id={b.userId} size={40} />
-				<p class="who">
-					{#if b.cents > 0}
-						<strong>{firstName(b.userId)}</strong> owes you
+	{#if myTransfers.length}
+		<ul class="ledger">
+			{#each myTransfers as t (`${t.from}-${t.to}`)}
+				{@const other = t.from === meId ? t.to : t.from}
+				<li>
+					<Avatar name={memberName(other)} id={other} size={40} />
+					<p class="who">
+						{#if t.to === meId}
+							<strong>{memberFirst(other)}</strong> owes you
+						{:else}
+							You owe <strong>{memberFirst(other)}</strong>
+						{/if}
+					</p>
+					<span class="amt num" class:pos={t.to === meId} class:neg={t.from === meId}>{fmt(t.cents)}</span>
+					{#if t.from === meId}
+						<Button size="sm" variant="secondary" onclick={() => open({ kind: 'settle', transfer: t })}>
+							Settle up
+						</Button>
 					{:else}
-						You owe <strong>{firstName(b.userId)}</strong>
+						<span class="settle-gap" aria-hidden="true"></span>
 					{/if}
-				</p>
-				<span class="amt num" class:pos={b.cents > 0} class:neg={b.cents < 0}>{money(b.cents)}</span>
-				{#if b.cents < 0}
-					<Button size="sm" variant="secondary">Settle up</Button>
-				{:else}
-					<span class="settle-gap" aria-hidden="true"></span>
-				{/if}
-			</li>
-		{/each}
-	</ul>
+				</li>
+			{/each}
+		</ul>
+	{:else}
+		<p class="square">
+			{moneyData?.expenses.length
+				? 'Nothing to settle right now.'
+				: 'No shared expenses yet. Add one and it gets split automatically.'}
+		</p>
+	{/if}
 </section>
 
 <section class="week" aria-labelledby="week-h">
@@ -178,22 +220,40 @@
 		{#snippet action()}
 			<a class="see-all" href="/expenses">See all</a>
 		{/snippet}
-		<ul class="expenses">
-			{#each recentExpenses as e (e.id)}
-				<li>
-					<Avatar name={nameOf(e.paidBy)} id={e.paidBy} size={32} />
-					<div>
-						<p class="exp-title">{e.description}</p>
-						<p class="exp-meta num">
-							{e.paidBy === me.id ? 'You' : firstName(e.paidBy)} paid on {shortDate(e.date)}
-						</p>
-					</div>
-					<span class="exp-amt num">{money(e.cents)}</span>
-				</li>
-			{/each}
-		</ul>
+		{#if recent.length}
+			<ul class="expenses">
+				{#each recent as e (e.id)}
+					<li>
+						<Avatar name={memberName(e.paid_by)} id={e.paid_by} size={32} />
+						<div>
+							<p class="exp-title">{e.description}</p>
+							<p class="exp-meta num">{memberFirst(e.paid_by)} paid on {shortDate(e.spent_on)}</p>
+						</div>
+						<span class="exp-amt num">{fmt(e.amount_cents)}</span>
+					</li>
+				{/each}
+			</ul>
+		{:else}
+			<p class="none">Nothing yet. Expenses you add show up here.</p>
+		{/if}
 	</Card>
 </div>
+
+<Modal bind:open={dialogOpen} title={dialog?.kind === 'settle' ? 'Settle up' : 'Add an expense'}>
+	{#if dialogOpen && dialog?.kind === 'add'}
+		<ExpenseForm {members} {meId} onsaved={saved} oncancel={() => (dialogOpen = false)} />
+	{:else if dialogOpen && dialog?.kind === 'settle'}
+		<SettleForm
+			transfer={dialog.transfer}
+			nameOf={memberName}
+			{meId}
+			onsaved={saved}
+			oncancel={() => (dialogOpen = false)}
+		/>
+	{/if}
+</Modal>
+
+<Toast bind:message={toast} />
 
 <style>
 	/* header */
@@ -231,7 +291,7 @@
 	/* balance */
 	.money {
 		display: grid;
-		grid-template-columns: minmax(220px, 300px) 1fr;
+		grid-template-columns: minmax(260px, 340px) 1fr;
 		gap: var(--sp-8);
 		align-items: center;
 		padding-bottom: var(--sp-10);
@@ -247,7 +307,7 @@
 	}
 	.net-figure {
 		font-family: var(--font-display);
-		font-size: 4rem;
+		font-size: 3.25rem;
 		font-weight: 700;
 		letter-spacing: -0.04em;
 		line-height: 1.05;
@@ -293,6 +353,18 @@
 	}
 	.ledger :global(.btn) {
 		justify-self: end;
+	}
+	.square,
+	.none {
+		color: var(--ink-muted);
+	}
+	.square {
+		padding: var(--sp-5);
+		border-radius: var(--r-md);
+		border: 1.5px dashed var(--line);
+	}
+	.none {
+		font-size: var(--text-sm);
 	}
 
 	/* week strip */
