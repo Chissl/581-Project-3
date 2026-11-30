@@ -27,8 +27,9 @@ def list_all(user):
 def add(user, name):
     household_id = require_household(user)
     name = check.text(name, "name", "Type what you need", max_len=60)
-    if data.find_unbought(household_id, name):
-        raise AppError(f"{name} is already on the list", field="name")
+    existing = data.find_unbought(household_id, name)
+    if existing:
+        raise AppError(f"{existing['name']} is already on the list", field="name")
     return data.add(household_id, name, user["id"])
 
 

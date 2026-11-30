@@ -83,7 +83,10 @@
 			.filter((b) => b.items.length);
 	});
 
-	let openCount = $derived((chores ?? []).filter((c) => !c.done).length);
+	// count follows the roommate filter so "To do 2" matches what you see
+	let openCount = $derived(
+		(chores ?? []).filter((c) => !c.done && (person === 'all' || c.assignee_id === person)).length
+	);
 </script>
 
 <svelte:head><title>Chores · Roommate Manager</title></svelte:head>

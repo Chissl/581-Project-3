@@ -32,7 +32,7 @@ def list_for_household(household_id):
 def find_unbought(household_id, name):
     with pool.connection() as conn:
         return conn.execute(
-            "SELECT id FROM grocery_items"
+            "SELECT id, name FROM grocery_items"
             " WHERE household_id = %s AND NOT bought AND lower(name) = lower(%s)",
             (household_id, name),
         ).fetchone()

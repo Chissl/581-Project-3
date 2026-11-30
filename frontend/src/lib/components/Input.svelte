@@ -33,6 +33,7 @@
 	.field {
 		display: grid;
 		gap: 6px;
+		align-content: start; /* keep inputs lined up when a neighbor shows a hint */
 		min-width: 0;
 	}
 	label {
