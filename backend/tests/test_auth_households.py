@@ -6,38 +6,9 @@ Authors: Group 12 (Will Godderz et al.)
 Created: 2026-11-30
 """
 
-import uuid
-
-import pytest
-from fastapi.testclient import TestClient
-
 from app.data import db
-from app.main import app
 from app.services.households import normalize_code
-
-
-@pytest.fixture(scope="module")
-def make_client():
-    # the outer client runs app startup (opens the DB pool) once for the module;
-    # each extra client is just a separate cookie jar, i.e. a separate person
-    try:
-        base = TestClient(app)
-        base.__enter__()
-    except Exception:
-        pytest.skip("database not reachable")
-    yield lambda: TestClient(app)
-    base.__exit__(None, None, None)
-
-
-def unique_email():
-    return f"test-{uuid.uuid4().hex[:10]}@example.com"
-
-
-def register(client, name="Test User", email=None, password="password123"):
-    return client.post(
-        "/api/auth/register",
-        json={"email": email or unique_email(), "name": name, "password": password},
-    )
+from tests.conftest import register, unique_email
 
 
 def test_register_sets_cookie_and_me_works(make_client):
