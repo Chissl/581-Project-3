@@ -8,10 +8,13 @@
 -->
 <script>
 	import { page } from '$app/state';
-	import { House, Wallet, ListChecks, ShoppingBasket, CalendarDays } from '@lucide/svelte';
+	import { House, Wallet, ListChecks, ShoppingBasket, CalendarDays, Users } from '@lucide/svelte';
 	import Avatar from './Avatar.svelte';
+	import Modal from './Modal.svelte';
+	import HouseholdPanel from './HouseholdPanel.svelte';
 
 	let { household, roommates = [], children } = $props();
+	let houseOpen = $state(false);
 
 	const links = [
 		{ href: '/', label: 'Home', icon: House },
@@ -40,15 +43,26 @@
 					</a>
 				</li>
 			{/each}
+			<!-- phones only: the rail's roommate stack is hidden there -->
+			<li class="house-tab">
+				<button class="nav-link" onclick={() => (houseOpen = true)}>
+					<Users size={21} aria-hidden="true" />
+					<span class="label">House</span>
+				</button>
+			</li>
 		</ul>
 
 		<div class="house">
 			<span class="divider"></span>
-			<div class="people" aria-label="Roommates in {household.name}">
-				{#each roommates as r}
+			<button
+				class="people"
+				onclick={() => (houseOpen = true)}
+				aria-label="{household.name}: roommates and invite code"
+			>
+				{#each roommates.slice(0, 5) as r (r.id)}
 					<Avatar name={r.name} id={r.id} size={38} />
 				{/each}
-			</div>
+			</button>
 		</div>
 	</nav>
 
@@ -56,6 +70,10 @@
 		{@render children?.()}
 	</main>
 </div>
+
+<Modal bind:open={houseOpen} title={household.name}>
+	<HouseholdPanel {household} />
+</Modal>
 
 <style>
 	.shell {
@@ -135,6 +153,25 @@
 	.people {
 		display: grid;
 		gap: var(--sp-2);
+		padding: 6px;
+		border: none;
+		border-radius: var(--r-pill);
+		background: transparent;
+		cursor: pointer;
+	}
+	.people:hover {
+		background: var(--shell-raised);
+	}
+	.people:focus-visible {
+		box-shadow: 0 0 0 2px var(--lime);
+	}
+	button.nav-link {
+		border: none;
+		background: none;
+		cursor: pointer;
+	}
+	.house-tab {
+		display: none;
 	}
 
 	.canvas {
@@ -170,6 +207,9 @@
 		.mark,
 		.house {
 			display: none;
+		}
+		.house-tab {
+			display: block;
 		}
 		ul {
 			width: 100%;

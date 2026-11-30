@@ -23,6 +23,8 @@ services:
           property: connectionString
       - key: SESSION_SECRET
         generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
 
 databases:
   - name: roommate-db

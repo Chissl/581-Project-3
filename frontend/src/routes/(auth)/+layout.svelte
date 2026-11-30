@@ -1,0 +1,187 @@
+<!--
+  (auth)/+layout.svelte
+  Description: Split-screen frame for login, register and household setup. The left
+               side shows what the app does; the right side holds the form.
+  Authors: Group 12 (Will Godderz et al.)
+  Created: 2026-11-30
+-->
+<script>
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { House, Check, Moon } from '@lucide/svelte';
+	import { session } from '#lib/session.svelte.js';
+
+	let { children } = $props();
+
+	// already signed in? skip ahead to the right place
+	$effect(() => {
+		const onWelcome = page.url.pathname.startsWith('/welcome');
+		if (session.user && session.household) goto('/', { replaceState: true });
+		else if (session.user && !onWelcome) goto('/welcome', { replaceState: true });
+		else if (!session.user && onWelcome) goto('/login', { replaceState: true });
+	});
+</script>
+
+<div class="auth">
+	<aside class="pitch" aria-hidden="true">
+		<div class="brand">
+			<span class="mark"><House size={20} strokeWidth={2.4} /></span>
+			Roommate Manager
+		</div>
+
+		<div class="preview">
+			<p class="headline">Rent, chores and groceries, settled between roommates.</p>
+			<div class="tiles">
+				<div class="tile money">
+					<span>You owe Ethan</span>
+					<strong class="num">$12.50</strong>
+				</div>
+				<div class="tile chore">
+					<Check size={14} strokeWidth={3} />
+					<span>Trash out, Thursday</span>
+				</div>
+				<div class="tile quiet">
+					<Moon size={14} />
+					<span>Quiet hours from 10 pm</span>
+				</div>
+			</div>
+		</div>
+	</aside>
+
+	<main class="form-side">
+		<div class="mobile-brand">
+			<span class="mark"><House size={18} strokeWidth={2.4} /></span>
+			Roommate Manager
+		</div>
+		<div class="form-wrap">
+			{@render children()}
+		</div>
+	</main>
+</div>
+
+<style>
+	.auth {
+		min-height: 100dvh;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		background: var(--shell);
+	}
+
+	.pitch {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		padding: var(--sp-10);
+		margin: 12px 0 12px 12px;
+		border-radius: var(--r-canvas);
+		overflow: hidden;
+		/* the one place a gradient is allowed: a quiet lime→lavender glow */
+		background:
+			radial-gradient(120% 80% at 0% 100%, rgb(221 242 71 / 0.16), transparent 60%),
+			radial-gradient(90% 70% at 100% 0%, rgb(180 160 255 / 0.18), transparent 60%),
+			var(--canvas);
+		box-shadow: inset 0 0 0 1px var(--shell-line);
+	}
+	.brand,
+	.mobile-brand {
+		display: flex;
+		align-items: center;
+		gap: var(--sp-3);
+		font-family: var(--font-display);
+		font-weight: 600;
+		font-size: var(--text-lg);
+		letter-spacing: -0.02em;
+	}
+	.mark {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		border-radius: var(--r-md);
+		background: var(--lavender);
+		color: var(--on-accent);
+	}
+	.headline {
+		max-width: 16ch;
+		font-family: var(--font-display);
+		font-size: clamp(2.25rem, 3.6vw, 3.25rem);
+		font-weight: 700;
+		line-height: 1.05;
+		letter-spacing: -0.035em;
+		margin-bottom: var(--sp-8);
+	}
+	.tiles {
+		display: grid;
+		gap: var(--sp-2);
+		max-width: 340px;
+	}
+	.tile {
+		display: flex;
+		align-items: center;
+		gap: var(--sp-2);
+		padding: var(--sp-3) var(--sp-4);
+		border-radius: var(--r-sm);
+		font-size: var(--text-sm);
+		font-weight: 600;
+		border-left: 3px solid var(--edge);
+	}
+	.money {
+		--edge: var(--owe);
+		justify-content: space-between;
+		background: var(--surface);
+		color: var(--ink-muted);
+	}
+	.money strong {
+		font-family: var(--font-display);
+		font-size: var(--text-lg);
+		color: var(--owe);
+	}
+	.chore {
+		--edge: var(--sky);
+		background: var(--sky-tint);
+		color: var(--sky-ink);
+		margin-left: var(--sp-8);
+	}
+	.quiet {
+		--edge: var(--peach);
+		background: var(--peach-tint);
+		color: var(--peach-ink);
+		margin-left: var(--sp-4);
+	}
+
+	.form-side {
+		display: grid;
+		align-content: center;
+		justify-items: center;
+		padding: var(--sp-10) var(--sp-6);
+	}
+	.mobile-brand {
+		display: none;
+	}
+	.form-wrap {
+		width: 100%;
+		max-width: 400px;
+	}
+
+	@media (max-width: 860px) {
+		.auth {
+			grid-template-columns: 1fr;
+		}
+		.pitch {
+			display: none;
+		}
+		.form-side {
+			align-content: start;
+			justify-items: stretch;
+			gap: var(--sp-10);
+			padding: var(--sp-8) var(--sp-4);
+		}
+		.mobile-brand {
+			display: flex;
+		}
+		.form-wrap {
+			max-width: none;
+		}
+	}
+</style>

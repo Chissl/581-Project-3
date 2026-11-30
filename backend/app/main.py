@@ -10,12 +10,13 @@ Created: 2026-11-30
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import health
+from app.api import auth, health, households
 from app.data import db
+from app.services.errors import AppError
 
 FRONTEND_BUILD = Path(__file__).resolve().parents[2] / "frontend" / "build"
 
@@ -29,7 +30,14 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Roommate Manager", lifespan=lifespan)
-app.include_router(health.router, prefix="/api")
+for module in (health, auth, households):
+    app.include_router(module.router, prefix="/api")
+
+
+# business-layer errors become {"error": "...", "field": "..."} with the right status
+@app.exception_handler(AppError)
+def handle_app_error(request: Request, exc: AppError):
+    return JSONResponse({"error": exc.message, "field": exc.field}, status_code=exc.status)
 
 # in production the built SPA is served from here; in dev Vite handles it instead
 if FRONTEND_BUILD.exists():
@@ -37,6 +45,8 @@ if FRONTEND_BUILD.exists():
 
     @app.get("/{path:path}", include_in_schema=False)
     def spa(path: str):
+        if path.startswith("api/"):
+            return JSONResponse({"error": "Not found"}, status_code=404)
         file = FRONTEND_BUILD / path
         if path and file.is_file():
             return FileResponse(file)
