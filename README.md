@@ -4,6 +4,10 @@ Repository for Group 12 of EECS 581 Project 3, Fall 2026.
 
 A web app for running a shared household: split bills, track chores, keep a grocery list and share a house calendar.
 
+**Live app: https://roommate-manager-gioc.onrender.com**
+
+Log in with the demo account **`will@demo.test` / `password123`** to explore a household that already has data in it, or create your own account. The app runs on Render's free plan, so if nobody has used it for a while, the first page load can take up to a minute while the server wakes up.
+
 ## Group Members
 Will Godderz
 
