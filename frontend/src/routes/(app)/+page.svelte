@@ -76,9 +76,9 @@
 		}
 	}
 
-	let house = $derived(session.household);
+	let house = $derived(session.household ?? { name: '', join_code: '', members: [] }); // briefly empty if the session expires
 	let members = $derived(house.members);
-	let meId = $derived(session.user.id);
+	let meId = $derived(session.user?.id);
 	let alone = $derived(members.length === 1);
 	const nameOf = (id) => members.find((m) => m.id === id)?.name ?? 'Former roommate';
 	const first = (id) => (id === meId ? 'You' : nameOf(id).split(' ')[0]);
@@ -127,7 +127,7 @@
 <header class="top">
 	<div>
 		<p class="where">{house.name}, {todayLabel}</p>
-		<h1>{greeting}, {firstName(session.user.name)}</h1>
+		<h1>{greeting}, {firstName(session.user?.name ?? '')}</h1>
 	</div>
 	<div class="actions">
 		<Button variant="ghost" icon={Plus} onclick={() => open('chore')}>Add chore</Button>

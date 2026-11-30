@@ -3,12 +3,20 @@
 // Outputs: `session` reactive object plus load/login/register/logout helpers
 // Authors: Group 12 (Will Godderz et al.)
 // Created: 2026-11-30
-import { api, ApiError } from './api.js';
+import { api, ApiError, onUnauthorized } from './api.js';
 
 export const session = $state({
 	loaded: false,
 	user: null,
-	household: null // { id, name, join_code, members: [{ id, name, email }] }
+	household: null, // { id, name, join_code, members: [{ id, name, email }] }
+	expired: false // true after being logged out because the session ran out
+});
+
+onUnauthorized(() => {
+	if (!session.user) return;
+	session.user = null;
+	session.household = null;
+	session.expired = true;
 });
 
 export async function loadSession() {
@@ -29,6 +37,7 @@ export async function loadSession() {
 
 export async function login(email, password) {
 	await api.post('/auth/login', { email, password });
+	session.expired = false;
 	await loadSession();
 }
 

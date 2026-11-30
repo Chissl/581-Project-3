@@ -19,7 +19,7 @@ from app.services.validation import member_ids as _member_ids
 from app.services.validation import text
 
 
-def _validate(household_id, description, amount, spent_on, paid_by, split_with):
+def _validate(household_id, description, amount, spent_on, paid_by, split_with, custom=None):
     """Shared by create and update. Returns cleaned values ready for the data layer."""
     description = text(description, "description", "Say what it was for")
 
@@ -29,13 +29,14 @@ def _validate(household_id, description, amount, spent_on, paid_by, split_with):
     members = _member_ids(household_id)
     if paid_by not in members:
         raise AppError("Pick who paid", field="paid_by")
-    people = set(split_with or [])
-    if not people:
-        raise AppError("Pick at least one person to split with", field="split_with")
-    if not people <= members:
+    if custom:
+        shares = splits.custom_split(cents, custom)
+    else:
+        shares = splits.equal_split(cents, split_with or [])
+    if not set(shares) <= members:
         raise AppError("You can only split with people in your household", field="split_with")
 
-    return description, cents, day, splits.equal_split(cents, people)
+    return description, cents, day, shares
 
 
 def _own_expense(user, expense_id):
@@ -47,15 +48,15 @@ def _own_expense(user, expense_id):
     return household_id, expense
 
 
-def create(user, description, amount, spent_on, paid_by, split_with):
+def create(user, description, amount, spent_on, paid_by, split_with, custom=None):
     household_id = require_household(user)
-    desc, cents, day, shares = _validate(household_id, description, amount, spent_on, paid_by, split_with)
+    desc, cents, day, shares = _validate(household_id, description, amount, spent_on, paid_by, split_with, custom)
     return data.create(household_id, paid_by, desc, cents, day, shares)
 
 
-def update(user, expense_id, description, amount, spent_on, paid_by, split_with):
+def update(user, expense_id, description, amount, spent_on, paid_by, split_with, custom=None):
     household_id, _ = _own_expense(user, expense_id)
-    desc, cents, day, shares = _validate(household_id, description, amount, spent_on, paid_by, split_with)
+    desc, cents, day, shares = _validate(household_id, description, amount, spent_on, paid_by, split_with, custom)
     data.update(expense_id, paid_by, desc, cents, day, shares)
 
 

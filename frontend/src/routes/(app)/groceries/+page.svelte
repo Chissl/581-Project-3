@@ -23,8 +23,8 @@
 	let adding = $state(false);
 	let input;
 
-	let members = $derived(session.household.members);
-	let meId = $derived(session.user.id);
+	let members = $derived(session.household?.members ?? []);
+	let meId = $derived(session.user?.id);
 	const first = (id) =>
 		id === meId ? 'you' : (members.find((m) => m.id === id)?.name.split(' ')[0] ?? 'someone');
 

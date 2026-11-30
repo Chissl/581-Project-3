@@ -47,6 +47,24 @@ def equal_split(total_cents, user_ids):
     return {uid: base + (1 if i < extra else 0) for i, uid in enumerate(ids)}
 
 
+def custom_split(total_cents, amounts):
+    """Uneven split, e.g. {1: "50", 2: "30"} for an $80 bill. Blank or 0 means that
+    person isn't in on it. The shares must add up to the total exactly."""
+    shares = {}
+    for uid, raw in (amounts or {}).items():
+        text = str(raw or "").strip().replace("$", "")
+        if text in ("", "0", "0.0", "0.00"):
+            continue
+        shares[int(uid)] = parse_amount(text, field="split_with")
+    if not shares:
+        raise AppError("Enter at least one person's share", field="split_with")
+    diff = sum(shares.values()) - total_cents
+    if diff:
+        word = "over" if diff > 0 else "short"
+        raise AppError(f"Shares are ${abs(diff) / 100:.2f} {word} the total", field="split_with")
+    return shares
+
+
 def net_balances(expenses, payments):
     """
     expenses: [{"paid_by": id, "amount_cents": n, "splits": [{"user_id", "amount_cents"}]}]

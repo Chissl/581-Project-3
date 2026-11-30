@@ -28,8 +28,8 @@
 	let dialog = $state(null);
 	let dialogOpen = $state(false);
 
-	let members = $derived(session.household.members);
-	let meId = $derived(session.user.id);
+	let members = $derived(session.household?.members ?? []);
+	let meId = $derived(session.user?.id);
 
 	const nameOf = (id) => members.find((m) => m.id === id)?.name ?? 'Former roommate';
 	const first = (id) => (id === meId ? 'You' : nameOf(id).split(' ')[0]);

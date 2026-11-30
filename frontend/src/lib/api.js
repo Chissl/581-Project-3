@@ -14,6 +14,12 @@ export class ApiError extends Error {
 	}
 }
 
+// session.svelte.js registers this so an expired login sends you back to /login
+let unauthorizedHandler = null;
+export function onUnauthorized(fn) {
+	unauthorizedHandler = fn;
+}
+
 async function request(method, path, body) {
 	let res;
 	try {
@@ -29,6 +35,8 @@ async function request(method, path, body) {
 
 	const data = await res.json().catch(() => ({}));
 	if (!res.ok) {
+		// a 401 outside the login flow means the session ran out mid-use
+		if (res.status === 401 && !path.startsWith('/auth/')) unauthorizedHandler?.();
 		throw new ApiError(data.error ?? 'Something went wrong. Try again.', res.status, data.field);
 	}
 	return data;
