@@ -82,6 +82,34 @@
 		}
 	}
 
+	// common things houses run out of; anything already on the list is hidden
+	const STAPLES = [
+		'Toilet paper',
+		'Paper towels',
+		'Dish soap',
+		'Trash bags',
+		'Laundry detergent',
+		'Hand soap',
+		'Sponges',
+		'Milk',
+		'Eggs',
+		'Bread',
+		'Coffee'
+	];
+	let suggestions = $derived(
+		STAPLES.filter((s) => !toBuy.some((i) => i.name.toLowerCase() === s.toLowerCase())).slice(0, 8)
+	);
+
+	async function quickAdd(staple) {
+		try {
+			await api.post('/groceries', { name: staple });
+			toast = `Added ${staple}`;
+			await load();
+		} catch (err) {
+			addError = err.message;
+		}
+	}
+
 	async function clearBought() {
 		try {
 			await api.del('/groceries/bought');
@@ -154,25 +182,49 @@
 {/if}
 </div>
 
-{#if items && bought.length}
-	<aside class="side-col" aria-label="Bought items">
-		<div class="bought-head">
-			<h2 class="group">Bought</h2>
-			<Button variant="ghost" size="sm" onclick={clearBought}>Clear bought</Button>
-		</div>
-		<ul class="list bought">
-			{#each bought as item (item.id)}
-				<li>
-					<button class="item" onclick={() => toggle(item)} aria-label="Put {item.name} back on the list">
-						<span class="box on" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>
-						<span class="name">{item.name}</span>
-					</button>
-					<button class="remove" onclick={() => remove(item)} aria-label="Remove {item.name}">
-						<X size={16} />
-					</button>
-				</li>
-			{/each}
-		</ul>
+{#if items}
+	<aside class="side-col" aria-label="Quick add and bought items">
+		<section class="panel">
+			<h2 class="panel-h">Running low?</h2>
+			<p class="panel-sub">Tap a house staple to put it on the list.</p>
+			{#if suggestions.length}
+				<div class="staples">
+					{#each suggestions as s (s)}
+						<button class="staple" onclick={() => quickAdd(s)}>
+							<Plus size={14} aria-hidden="true" />{s}
+						</button>
+					{/each}
+				</div>
+			{:else}
+				<p class="side-empty">All the usual staples are already on the list.</p>
+			{/if}
+		</section>
+
+		<section>
+			<div class="bought-head">
+				<h2 class="group">Bought</h2>
+				{#if bought.length}
+					<Button variant="ghost" size="sm" onclick={clearBought}>Clear bought</Button>
+				{/if}
+			</div>
+			{#if bought.length}
+				<ul class="list bought">
+					{#each bought as item (item.id)}
+						<li>
+							<button class="item" onclick={() => toggle(item)} aria-label="Put {item.name} back on the list">
+								<span class="box on" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>
+								<span class="name">{item.name}</span>
+							</button>
+							<button class="remove" onclick={() => remove(item)} aria-label="Remove {item.name}">
+								<X size={16} />
+							</button>
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<p class="side-empty">Items you check off land here, so the list stays short.</p>
+			{/if}
+		</section>
 	</aside>
 {/if}
 </div>
@@ -329,6 +381,67 @@
 	.main-col {
 		min-width: 0;
 	}
+	.side-col {
+		display: grid;
+		gap: var(--sp-2);
+		max-width: 640px;
+	}
+	.panel {
+		margin-top: var(--sp-8);
+		padding: var(--sp-5);
+		border-radius: var(--r-md);
+		background: var(--surface);
+		box-shadow: var(--shadow-raised);
+	}
+	.panel-h {
+		font-size: var(--text-md);
+	}
+	.panel-sub {
+		margin: 2px 0 var(--sp-4);
+		font-size: var(--text-sm);
+		color: var(--ink-muted);
+	}
+	.staples {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--sp-2);
+	}
+	.staple {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		height: 34px;
+		padding: 0 var(--sp-3);
+		border: 1px solid var(--line-strong);
+		border-radius: var(--r-pill);
+		background: transparent;
+		color: var(--ink-muted);
+		font-size: var(--text-sm);
+		font-weight: 600;
+		cursor: pointer;
+		transition: transform 120ms var(--ease);
+	}
+	.staple:hover {
+		color: var(--ink);
+		border-color: var(--lime);
+	}
+	.staple:hover :global(svg) {
+		color: var(--lime);
+	}
+	.staple:active {
+		transform: scale(0.96);
+	}
+	.side-empty {
+		padding: var(--sp-4);
+		border: 1.5px dashed var(--line);
+		border-radius: var(--r-md);
+		font-size: var(--text-sm);
+		color: var(--ink-muted);
+	}
+	.panel .side-empty {
+		padding: 0;
+		border: none;
+	}
 	@media (min-width: 1100px) {
 		.cols {
 			display: grid;
@@ -336,9 +449,8 @@
 			gap: var(--sp-10);
 			align-items: start;
 		}
-		.side-col .bought-head {
+		.side-col .panel {
 			margin-top: 0;
-			min-height: 46px; /* lines up with the add box */
 		}
 	}
 	.bought-head + .list {

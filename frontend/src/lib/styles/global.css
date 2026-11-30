@@ -119,13 +119,27 @@ form.auth-form .btn {
 	text-underline-offset: 3px;
 }
 
-/* page transition: each new page eases up into place (opacity + transform only) */
-.page-enter {
-	animation: page-enter 220ms var(--ease) backwards; /* holds nothing after, so fixed toasts stay fixed */
+/* page transition: the new page's sections rise into place one after another.
+   opacity + transform only, and "backwards" fill so nothing lingers afterwards
+   (a leftover transform would trap the fixed-position toast) */
+.page-enter > :not(dialog):not([role='status']) {
+	animation: page-enter 460ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.page-enter > :nth-child(2) {
+	animation-delay: 60ms;
+}
+.page-enter > :nth-child(3) {
+	animation-delay: 120ms;
+}
+.page-enter > :nth-child(4) {
+	animation-delay: 180ms;
+}
+.page-enter > :nth-child(n + 5) {
+	animation-delay: 240ms;
 }
 @keyframes page-enter {
 	from {
 		opacity: 0;
-		transform: translateY(6px);
+		transform: translateY(16px);
 	}
 }
