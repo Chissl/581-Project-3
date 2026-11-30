@@ -181,7 +181,7 @@
 									<span class="main">
 										<span class="title">{item.description}</span>
 										<span class="meta">
-											{first(item.paid_by)} paid, split {item.splits.length === 1 ? 'with 1 person' : `${item.splits.length} ways`}<span class="m-date">, {shortDate(item.day)}</span>
+											{first(item.paid_by)} paid<span class="m-split">, split {item.splits.length === 1 ? 'with 1 person' : `${item.splits.length} ways`}</span><span class="m-date">, {shortDate(item.day)}</span>
 										</span>
 									</span>
 									<span class="figures">
@@ -483,6 +483,9 @@
 		}
 		.m-date {
 			display: inline;
+		}
+		.m-split {
+			display: none; /* keeps each row to one line on phones */
 		}
 	}
 </style>

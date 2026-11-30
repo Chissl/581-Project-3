@@ -100,6 +100,9 @@
 	{#if items}<p class="sub num">{toBuy.length} to buy</p>{/if}
 </header>
 
+<!-- wide screens: list on the left, bought items in their own column -->
+<div class="cols">
+<div class="main-col">
 <form class="adder" onsubmit={add} novalidate>
 	<label for="new-item" class="sr-only">Add an item</label>
 	<input
@@ -148,8 +151,11 @@
 	{:else}
 		<p class="clear">Everything's bought. Add more above when you need it.</p>
 	{/if}
+{/if}
+</div>
 
-	{#if bought.length}
+{#if items && bought.length}
+	<aside class="side-col" aria-label="Bought items">
 		<div class="bought-head">
 			<h2 class="group">Bought</h2>
 			<Button variant="ghost" size="sm" onclick={clearBought}>Clear bought</Button>
@@ -167,8 +173,9 @@
 				</li>
 			{/each}
 		</ul>
-	{/if}
+	</aside>
 {/if}
+</div>
 
 <Toast bind:message={toast} />
 
@@ -317,6 +324,22 @@
 		justify-content: space-between;
 		max-width: 640px;
 		margin-top: var(--sp-8);
+	}
+
+	.main-col {
+		min-width: 0;
+	}
+	@media (min-width: 1100px) {
+		.cols {
+			display: grid;
+			grid-template-columns: minmax(0, 640px) minmax(260px, 380px);
+			gap: var(--sp-10);
+			align-items: start;
+		}
+		.side-col .bought-head {
+			margin-top: 0;
+			min-height: 46px; /* lines up with the add box */
+		}
 	}
 	.bought-head + .list {
 		margin-top: var(--sp-2);

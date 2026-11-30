@@ -53,9 +53,11 @@
 			<span class="mark"><House size={18} strokeWidth={2.4} /></span>
 			Roommate Manager
 		</div>
-		<div class="form-wrap">
-			{@render children()}
-		</div>
+		{#key page.url.pathname}
+			<div class="form-wrap page-enter">
+				{@render children()}
+			</div>
+		{/key}
 	</main>
 </div>
 
@@ -110,6 +112,22 @@
 		line-height: 1.05;
 		letter-spacing: -0.035em;
 		margin-bottom: var(--sp-8);
+	}
+	/* the one orchestrated moment: example tiles settle in on first load */
+	.tile {
+		animation: tile-in 420ms var(--ease) both;
+	}
+	.tile:nth-child(2) {
+		animation-delay: 90ms;
+	}
+	.tile:nth-child(3) {
+		animation-delay: 180ms;
+	}
+	@keyframes tile-in {
+		from {
+			opacity: 0;
+			transform: translateX(-12px);
+		}
 	}
 	.tiles {
 		display: grid;

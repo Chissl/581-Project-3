@@ -118,3 +118,14 @@ form.auth-form .btn {
 	font-weight: 600;
 	text-underline-offset: 3px;
 }
+
+/* page transition: each new page eases up into place (opacity + transform only) */
+.page-enter {
+	animation: page-enter 220ms var(--ease) backwards; /* holds nothing after, so fixed toasts stay fixed */
+}
+@keyframes page-enter {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+}

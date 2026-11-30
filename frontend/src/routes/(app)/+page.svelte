@@ -162,7 +162,7 @@
 	</div>
 
 	{#if myTransfers.length}
-		<ul class="ledger">
+		<ul class="ledger" class:has-actions={myTransfers.some((t) => t.from === meId)}>
 			{#each myTransfers as t (`${t.from}-${t.to}`)}
 				{@const other = t.from === meId ? t.to : t.from}
 				<li>
@@ -174,7 +174,7 @@
 					<span class="amt num" class:pos={t.to === meId} class:neg={t.from === meId}>{money(t.cents)}</span>
 					{#if t.from === meId}
 						<Button size="sm" variant="secondary" onclick={() => open('settle', t)}>Settle up</Button>
-					{:else}
+					{:else if myTransfers.some((x) => x.from === meId)}
 						<span class="settle-gap" aria-hidden="true"></span>
 					{/if}
 				</li>
@@ -340,7 +340,7 @@
 	}
 	.ledger li {
 		display: grid;
-		grid-template-columns: auto 1fr auto 96px;
+		grid-template-columns: auto 1fr auto;
 		align-items: center;
 		gap: var(--sp-4);
 		padding: var(--sp-3) var(--sp-4);
@@ -359,6 +359,10 @@
 		font-family: var(--font-display);
 		font-size: var(--text-lg);
 		font-weight: 600;
+	}
+	/* only reserve a button column when at least one row has Settle up */
+	.ledger.has-actions li {
+		grid-template-columns: auto 1fr auto 96px;
 	}
 	.ledger :global(.btn) {
 		justify-self: end;
@@ -532,7 +536,8 @@
 		.net-figure {
 			font-size: var(--text-3xl);
 		}
-		.ledger li {
+		.ledger li,
+		.ledger.has-actions li {
 			grid-template-columns: auto 1fr auto;
 			gap: var(--sp-3);
 		}

@@ -7,6 +7,7 @@
 -->
 <script>
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import AppShell from '#lib/components/AppShell.svelte';
 	import { session } from '#lib/session.svelte.js';
 
@@ -20,6 +21,9 @@
 
 {#if session.user && session.household}
 	<AppShell household={session.household} roommates={session.household.members}>
-		{@render children()}
+		<!-- re-keying on the path replays the entrance animation for each page -->
+		{#key page.url.pathname}
+			<div class="page-enter">{@render children()}</div>
+		{/key}
 	</AppShell>
 {/if}
