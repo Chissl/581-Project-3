@@ -10,10 +10,10 @@
 	let { name, id = 0, size = 36, ring = false } = $props();
 
 	const palettes = [
-		['var(--lime)', 'var(--ink)'],
-		['var(--lavender)', 'var(--ink)'],
-		['var(--sky-tint)', 'var(--sky-ink)'],
-		['var(--peach-tint)', 'var(--peach-ink)']
+		['var(--lime)', 'var(--on-accent)'],
+		['var(--lavender)', 'var(--on-accent)'],
+		['var(--sky)', 'var(--on-accent)'],
+		['var(--peach)', 'var(--on-accent)']
 	];
 
 	let initials = $derived(
@@ -52,6 +52,6 @@
 		letter-spacing: -0.01em;
 	}
 	.ring {
-		box-shadow: 0 0 0 2px var(--surface);
+		box-shadow: 0 0 0 2px var(--canvas);
 	}
 </style>

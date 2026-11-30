@@ -40,7 +40,7 @@
 		height: 44px;
 		padding: 0 var(--sp-5);
 		border: 1px solid transparent;
-		border-radius: var(--r-pill);
+		border-radius: var(--r-sm);
 		font-weight: 600;
 		font-size: var(--text-sm);
 		text-decoration: none;
@@ -63,24 +63,25 @@
 	}
 
 	.primary {
-		background: var(--ink);
-		color: var(--lime);
+		background: var(--lime);
+		color: var(--on-accent);
 	}
 	.primary:hover:not(:disabled) {
-		background: #2a2b2f;
+		background: var(--lime-deep);
 	}
 
 	.secondary {
-		background: var(--lime);
+		background: var(--surface-sunk);
+		border-color: var(--line-strong);
 		color: var(--ink);
 	}
 	.secondary:hover:not(:disabled) {
-		background: var(--lime-deep);
+		border-color: var(--lime);
 	}
 
 	.ghost {
 		background: transparent;
-		border-color: var(--line);
+		border-color: var(--line-strong);
 		color: var(--ink);
 	}
 	.ghost:hover:not(:disabled) {
@@ -92,6 +93,6 @@
 		color: var(--owe);
 	}
 	.danger:hover:not(:disabled) {
-		background: #f6d6d1;
+		border-color: var(--owe);
 	}
 </style>

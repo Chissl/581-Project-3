@@ -82,9 +82,9 @@
 		place-items: center;
 		width: 56px;
 		height: 56px;
-		border-radius: 18px;
+		border-radius: var(--r-md);
 		background: var(--lavender);
-		color: var(--ink);
+		color: var(--on-accent);
 	}
 	ul {
 		list-style: none;
@@ -109,7 +109,7 @@
 		background: var(--shell-raised);
 	}
 	.nav-link[aria-current='page'] {
-		color: var(--ink);
+		color: var(--on-accent);
 		background: var(--lime);
 	}
 	.nav-link:focus-visible {
@@ -140,6 +140,7 @@
 	.canvas {
 		min-width: 0;
 		background: var(--canvas);
+		box-shadow: inset 0 0 0 1px var(--shell-line);
 		border-radius: var(--r-canvas);
 		padding: var(--sp-10) var(--sp-10) var(--sp-12);
 	}

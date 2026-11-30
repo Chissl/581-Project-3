@@ -90,8 +90,8 @@
 	<div class="week-head">
 		<h2 id="week-h">This week</h2>
 		<div class="legend" aria-hidden="true">
-			<span class="key chore">Chores</span>
-			<span class="key event">Events</span>
+			<span class="key key-chore">Chores</span>
+			<span class="key key-event">Events</span>
 		</div>
 	</div>
 
@@ -292,10 +292,10 @@
 		margin-right: 6px;
 		vertical-align: -1px;
 	}
-	.key.chore::before {
-		background: var(--sky-ink);
+	.key-chore::before {
+		background: var(--sky);
 	}
-	.key.event::before {
+	.key-event::before {
 		background: var(--lavender);
 	}
 
@@ -334,9 +334,10 @@
 	}
 	.today .day-tile {
 		background: var(--lime);
+		color: var(--on-accent);
 	}
 	.today .dow {
-		color: var(--ink);
+		color: var(--on-accent);
 	}
 	.items {
 		display: flex;
@@ -347,9 +348,14 @@
 		background: var(--surface);
 		box-shadow: var(--shadow-raised);
 	}
+	.today .items {
+		box-shadow: 0 0 0 1px var(--lime);
+	}
+	/* tinted fill + a solid edge in the same hue */
 	.tile {
 		padding: var(--sp-3);
 		border-radius: var(--r-sm);
+		border-left: 3px solid var(--edge);
 	}
 	.tile-title {
 		display: flex;
@@ -371,24 +377,27 @@
 		font-size: var(--text-xs);
 	}
 	.chore {
+		--edge: var(--sky);
 		background: var(--sky-tint);
 		color: var(--sky-ink);
 	}
 	.chore.done {
-		opacity: 0.6;
+		opacity: 0.5;
 	}
 	.chore.done .tile-title {
 		text-decoration: line-through;
 	}
 	.event {
+		--edge: var(--lavender);
 		background: var(--lavender-tint);
 		color: var(--lavender-ink);
 	}
 	.event.party {
 		background: var(--lavender);
-		color: var(--ink);
+		color: var(--on-accent);
 	}
 	.event.quiet {
+		--edge: var(--peach);
 		background: var(--peach-tint);
 		color: var(--peach-ink);
 	}
@@ -439,7 +448,7 @@
 	.grocery input {
 		width: 20px;
 		height: 20px;
-		accent-color: var(--ink);
+		accent-color: var(--lime);
 		cursor: pointer;
 	}
 	.grocery .bought span {

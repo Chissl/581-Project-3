@@ -49,7 +49,7 @@
 		animation: pop 180ms var(--ease);
 	}
 	dialog::backdrop {
-		background: rgb(20 20 22 / 0.45);
+		background: rgb(0 0 0 / 0.65);
 	}
 	.panel {
 		padding: var(--sp-6);

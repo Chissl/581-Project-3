@@ -23,7 +23,7 @@
 <style>
 	.card {
 		background: var(--surface);
-		border-radius: var(--r-lg);
+		border-radius: var(--r-md);
 		box-shadow: var(--shadow-raised);
 		padding: var(--sp-6);
 	}
