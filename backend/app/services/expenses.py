@@ -8,39 +8,23 @@ Authors: Group 12 (Will Godderz et al.)
 Created: 2026-11-30
 """
 
-from datetime import date, timedelta
+from datetime import date
 
 from app.data import expenses as data
-from app.data import households as house_data
 from app.services import splits
 from app.services.errors import AppError, NotFound
 from app.services.households import require_household
-
-
-def _member_ids(household_id):
-    return {m["id"] for m in house_data.list_members(household_id)}
-
-
-def _parse_date(raw, field):
-    try:
-        day = date.fromisoformat(str(raw or ""))
-    except ValueError:
-        raise AppError("Pick a date", field=field)
-    if day > date.today() + timedelta(days=365):
-        raise AppError("That date is more than a year away", field=field)
-    return day
+from app.services.validation import day as parse_day
+from app.services.validation import member_ids as _member_ids
+from app.services.validation import text
 
 
 def _validate(household_id, description, amount, spent_on, paid_by, split_with):
     """Shared by create and update. Returns cleaned values ready for the data layer."""
-    description = (description or "").strip()
-    if not description:
-        raise AppError("Say what it was for", field="description")
-    if len(description) > 80:
-        raise AppError("Keep the description under 80 characters", field="description")
+    description = text(description, "description", "Say what it was for")
 
     cents = splits.parse_amount(amount)
-    day = _parse_date(spent_on, "spent_on")
+    day = parse_day(spent_on, "spent_on")
 
     members = _member_ids(household_id)
     if paid_by not in members:
@@ -88,7 +72,7 @@ def record_payment(user, from_user, to_user, amount, paid_on=None):
     if from_user == to_user:
         raise AppError("Pick someone other than the payer", field="to_user")
     cents = splits.parse_amount(amount)
-    day = _parse_date(paid_on, "paid_on") if paid_on else date.today()
+    day = parse_day(paid_on, "paid_on") if paid_on else date.today()
     return data.create_payment(household_id, from_user, to_user, cents, day)
 
 

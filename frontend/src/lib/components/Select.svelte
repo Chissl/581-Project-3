@@ -29,6 +29,7 @@
 	.field {
 		display: grid;
 		gap: 6px;
+		align-content: start; /* keep inputs lined up when a neighbor shows a hint */
 	}
 	label {
 		font-size: var(--text-sm);

@@ -52,5 +52,15 @@ To try the production setup (one URL, like Render): `cd frontend && npm run buil
 
 Tests: `cd backend && .venv\Scripts\python -m pytest`
 
+### Demo data
+`cd backend && .venv\Scripts\python seed.py` creates a household called "1420 Ohio St." with four roommates (`will@`, `jaydee@`, `ethan@` and `lea@demo.test`, password `password123`). It includes expenses, a payment, chores, groceries and events, all dated relative to today. You can run it again at any time: each run deletes only the `@demo.test` accounts and rebuilds them.
+
+To seed the Render database, copy its **External Database URL** from the Render dashboard and run:
+```bash
+cd backend
+set DATABASE_URL=<external url>      # PowerShell: $env:DATABASE_URL="<external url>"
+.venv\Scripts\python seed.py
+```
+
 ## Deploy
 `render.yaml` defines the web service and the Postgres database. On Render, choose **New → Blueprint** and pick this repo. `main` auto-deploys after that.
