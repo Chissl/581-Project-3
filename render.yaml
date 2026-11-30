@@ -7,6 +7,7 @@ services:
   - type: web
     name: roommate-manager
     runtime: python
+    plan: free  # switch to starter in the dashboard if you want it to never sleep
     branch: main
     autoDeploy: true
     buildCommand: >-
