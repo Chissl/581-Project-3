@@ -1,0 +1,85 @@
+/*
+ * tokens.css
+ * Description: Design tokens for Roommate Manager. Every color, size, radius and
+ *              shadow in the app should come from here.
+ * Authors: Group 12 (Will Godderz et al.)
+ * Created: 2026-11-30
+ */
+
+:root {
+	color-scheme: dark;
+
+	/* shell — the nav rail around the canvas */
+	--shell: #09090b;
+	--shell-raised: #1a1a1e;
+	--shell-line: #232328;
+	--shell-text: #f2f2ee;
+	--shell-muted: #8a8a92;
+
+	/* canvas — the working area, one step lighter than the shell */
+	--canvas: #121215;
+	--surface: #1a1a1e;
+	--surface-sunk: #222227;
+	--line: #2a2a30;
+	--line-strong: #3a3a42;
+	--ink: #f2f2ee;
+	--ink-muted: #a3a3ab;
+	--ink-faint: #82828b;
+	--on-accent: #0e0e10; /* text sitting on lime / lavender / pastel fills */
+
+	/* accents */
+	--lime: #ddf247;
+	--lime-deep: #cbe234;
+	--lavender: #b4a0ff;
+	--lavender-tint: rgb(180 160 255 / 0.13);
+	--lavender-ink: #cbbdff;
+	--sky: #8ccfdd;
+	--sky-tint: rgb(140 207 221 / 0.11);
+	--sky-ink: #a9dce7;
+	--peach: #f5b38a;
+	--peach-tint: rgb(245 179 138 / 0.12);
+	--peach-ink: #f7c6a6;
+
+	/* meaning only: money direction */
+	--owe: #ff7b6e;
+	--owe-tint: rgb(255 123 110 / 0.13);
+	--owed: #5cd69a;
+	--owed-tint: rgb(92 214 154 / 0.13);
+
+	/* type */
+	--font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+	--font-body: 'Inter Variable', system-ui, sans-serif;
+	--text-xs: 0.75rem;
+	--text-sm: 0.875rem;
+	--text-md: 1rem;
+	--text-lg: 1.25rem;
+	--text-xl: 1.625rem;
+	--text-2xl: 2.25rem;
+	--text-3xl: 3rem;
+
+	/* spacing (4px base) */
+	--sp-1: 4px;
+	--sp-2: 8px;
+	--sp-3: 12px;
+	--sp-4: 16px;
+	--sp-5: 20px;
+	--sp-6: 24px;
+	--sp-8: 32px;
+	--sp-10: 40px;
+	--sp-12: 48px;
+
+	/* radius — kept tight for a crisp look */
+	--r-sm: 6px;
+	--r-md: 10px;
+	--r-lg: 14px;
+	--r-canvas: 18px;
+	--r-pill: 999px;
+
+	/* depth on dark comes from hairline edges, not big soft shadows */
+	--shadow-raised: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / 0.35);
+	--shadow-lift: 0 0 0 1px var(--line-strong), 0 8px 24px rgb(0 0 0 / 0.4);
+	--shadow-overlay: 0 0 0 1px var(--line-strong), 0 24px 64px rgb(0 0 0 / 0.6);
+
+	--focus-ring: 0 0 0 2px var(--canvas), 0 0 0 4px var(--lime);
+	--ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
