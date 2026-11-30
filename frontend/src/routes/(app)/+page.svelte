@@ -1,98 +1,137 @@
 <!--
   +page.svelte (Dashboard)
-  Description: Home screen — my balance with each roommate, this week's chores and
-               events, the grocery list and recent expenses. Phase 1: uses mock data.
+  Description: Home screen — my balance and who I owe, this week's chores and
+               events, the grocery list and recent expenses, all at a glance.
   Authors: Group 12 (Will Godderz et al.)
   Created: 2026-11-30
 -->
 <script>
-	import { Plus, Moon, UserRound, PartyPopper, Sparkles, Check } from '@lucide/svelte';
+	import { onMount } from 'svelte';
+	import { Plus, Check } from '@lucide/svelte';
 	import Button from '#lib/components/Button.svelte';
 	import Card from '#lib/components/Card.svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import Toast from '#lib/components/Toast.svelte';
+	import WeekStrip from '#lib/components/WeekStrip.svelte';
 	import ExpenseForm from '#lib/components/ExpenseForm.svelte';
 	import SettleForm from '#lib/components/SettleForm.svelte';
-	import { onMount } from 'svelte';
+	import ChoreForm from '#lib/components/ChoreForm.svelte';
+	import EventForm from '#lib/components/EventForm.svelte';
 	import { api } from '#lib/api.js';
-	import { money as fmt } from '#lib/format.js';
-	import { session, firstName as first } from '#lib/session.svelte.js';
-	// chores, events and groceries are still sample data until phase 4
-	import { me, week, today, chores, events, groceries, firstName, nameOf } from '#lib/mock.js';
+	import { session, firstName } from '#lib/session.svelte.js';
+	import { money, shortDate, todayISO, weekStart, weekDays, timeLabel } from '#lib/format.js';
 
-	let groceryList = $state(groceries.map((g) => ({ ...g })));
-
-	// real money data from the API
 	let moneyData = $state(null);
-	let dialog = $state(null); // { kind: 'add' } | { kind: 'settle', transfer }
-	let dialogOpen = $state(false);
+	let chores = $state([]);
+	let events = $state([]);
+	let groceries = $state([]);
+	let loadError = $state('');
 	let toast = $state('');
 
-	async function loadMoney() {
+	// { kind: 'expense' | 'settle' | 'chore' | 'event', item }
+	let dialog = $state(null);
+	let dialogOpen = $state(false);
+
+	const today = todayISO();
+	const days = weekDays(weekStart(today));
+
+	async function load() {
 		try {
-			moneyData = await api.get('/expenses');
-		} catch {
-			moneyData = null;
+			const [m, c, e, g] = await Promise.all([
+				api.get('/expenses'),
+				api.get('/chores'),
+				api.get('/events'),
+				api.get('/groceries')
+			]);
+			moneyData = m;
+			chores = c.chores;
+			events = e.events;
+			groceries = g.items;
+			loadError = '';
+		} catch (err) {
+			loadError = err.message;
 		}
 	}
-	onMount(loadMoney);
+	onMount(load);
 
-	function open(next) {
-		dialog = next;
+	function open(kind, item = null) {
+		dialog = { kind, item };
 		dialogOpen = true;
 	}
 	async function saved(message) {
 		dialogOpen = false;
 		toast = message;
-		await loadMoney();
+		await load();
 	}
 
-	let meId = $derived(session.user.id);
-	let members = $derived(session.household.members);
-	const memberName = (id) => members.find((m) => m.id === id)?.name ?? 'Former roommate';
-	const memberFirst = (id) => (id === meId ? 'You' : memberName(id).split(' ')[0]);
-
-	let net = $derived(moneyData?.my_balance ?? 0);
-	let myTransfers = $derived(
-		moneyData?.transfers.filter((t) => t.from === meId || t.to === meId) ?? []
-	);
-	let recent = $derived(moneyData?.expenses.slice(0, 4) ?? []);
-	let toBuy = $derived(groceryList.filter((g) => !g.bought).length);
-
-	const eventIcon = { quiet: Moon, guest: UserRound, party: PartyPopper, other: Sparkles };
-
-	// everything happening on a given day, chores first
-	const itemsOn = (date) => [
-		...chores.filter((c) => c.due === date).map((c) => ({ ...c, type: 'chore' })),
-		...events.filter((e) => e.date === date).map((e) => ({ ...e, type: 'event' }))
-	];
-
-	const shortDate = (iso) =>
-		new Date(iso + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-
-	const now = new Date();
-	const hour = now.getHours();
-	const greeting = hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : 'Evening';
-	const todayLabel = now.toLocaleDateString('en-US', {
-		weekday: 'long',
-		month: 'long',
-		day: 'numeric'
-	});
+	async function toggleGrocery(item) {
+		item.bought = !item.bought;
+		try {
+			await api.post(`/groceries/${item.id}/bought`, { bought: item.bought });
+		} catch (err) {
+			item.bought = !item.bought;
+			loadError = err.message;
+		}
+	}
 
 	let house = $derived(session.household);
-	let alone = $derived(house.members.length === 1);
+	let members = $derived(house.members);
+	let meId = $derived(session.user.id);
+	let alone = $derived(members.length === 1);
+	const nameOf = (id) => members.find((m) => m.id === id)?.name ?? 'Former roommate';
+	const first = (id) => (id === meId ? 'You' : nameOf(id).split(' ')[0]);
+
+	const hour = new Date().getHours();
+	const greeting = hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : 'Evening';
+	const todayLabel = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+	let net = $derived(moneyData?.my_balance ?? 0);
+	let myTransfers = $derived(moneyData?.transfers.filter((t) => t.from === meId || t.to === meId) ?? []);
+	let recent = $derived(moneyData?.expenses.slice(0, 4) ?? []);
+	let toBuy = $derived(groceries.filter((g) => !g.bought));
+	let overdue = $derived(chores.filter((c) => !c.done && c.due_on < today).length);
+
+	let weekItems = $derived([
+		...chores.map((c) => ({
+			key: `c${c.id}`,
+			date: c.due_on,
+			type: 'chore',
+			title: c.title,
+			done: c.done,
+			person: { id: c.assignee_id, name: nameOf(c.assignee_id) },
+			meta: first(c.assignee_id),
+			raw: c
+		})),
+		...events.map((e) => ({
+			key: `e${e.id}`,
+			date: e.starts_at.slice(0, 10),
+			type: 'event',
+			kind: e.kind,
+			title: e.title,
+			meta: timeLabel(e.starts_at),
+			sort: e.starts_at,
+			raw: e
+		}))
+	]);
+
+	const dialogTitles = { expense: 'Add an expense', settle: 'Settle up', chore: 'Add a chore', event: 'Edit event' };
+	let dialogTitle = $derived(
+		dialog?.kind === 'chore' && dialog.item ? 'Edit chore' : (dialogTitles[dialog?.kind] ?? '')
+	);
 </script>
+
+<svelte:head><title>Home · Roommate Manager</title></svelte:head>
 
 <header class="top">
 	<div>
 		<p class="where">{house.name}, {todayLabel}</p>
-		<h1>{greeting}, {first(session.user.name)}</h1>
+		<h1>{greeting}, {firstName(session.user.name)}</h1>
 	</div>
 	<div class="actions">
-		<Button variant="ghost" icon={Plus} href="/chores">Add chore</Button>
-		<Button icon={Plus} onclick={() => open({ kind: 'add' })}>Add expense</Button>
+		<Button variant="ghost" icon={Plus} onclick={() => open('chore')}>Add chore</Button>
+		<Button icon={Plus} onclick={() => open('expense')}>Add expense</Button>
 	</div>
 </header>
 
@@ -105,11 +144,15 @@
 	</div>
 {/if}
 
+{#if loadError}
+	<div class="solo"><Notice>{loadError}</Notice></div>
+{/if}
+
 <section class="money" aria-labelledby="bal-h">
 	<div class="net">
 		<h2 id="bal-h" class="net-label">Your balance</h2>
 		<p class="net-figure num" class:pos={net > 0} class:neg={net < 0}>
-			{net > 0 ? '+' : net < 0 ? '−' : ''}{fmt(net)}
+			{net > 0 ? '+' : net < 0 ? '−' : ''}{money(net)}
 		</p>
 		<p class="net-note">
 			{#if net > 0}The house owes you overall.
@@ -123,19 +166,14 @@
 			{#each myTransfers as t (`${t.from}-${t.to}`)}
 				{@const other = t.from === meId ? t.to : t.from}
 				<li>
-					<Avatar name={memberName(other)} id={other} size={40} />
+					<Avatar name={nameOf(other)} id={other} size={40} />
 					<p class="who">
-						{#if t.to === meId}
-							<strong>{memberFirst(other)}</strong> owes you
-						{:else}
-							You owe <strong>{memberFirst(other)}</strong>
-						{/if}
+						{#if t.to === meId}<strong>{first(other)}</strong> owes you
+						{:else}You owe <strong>{first(other)}</strong>{/if}
 					</p>
-					<span class="amt num" class:pos={t.to === meId} class:neg={t.from === meId}>{fmt(t.cents)}</span>
+					<span class="amt num" class:pos={t.to === meId} class:neg={t.from === meId}>{money(t.cents)}</span>
 					{#if t.from === meId}
-						<Button size="sm" variant="secondary" onclick={() => open({ kind: 'settle', transfer: t })}>
-							Settle up
-						</Button>
+						<Button size="sm" variant="secondary" onclick={() => open('settle', t)}>Settle up</Button>
 					{:else}
 						<span class="settle-gap" aria-hidden="true"></span>
 					{/if}
@@ -154,66 +192,40 @@
 <section class="week" aria-labelledby="week-h">
 	<div class="week-head">
 		<h2 id="week-h">This week</h2>
-		<div class="legend" aria-hidden="true">
-			<span class="key key-chore">Chores</span>
-			<span class="key key-event">Events</span>
+		<div class="legend">
+			{#if overdue}
+				<a class="overdue" href="/chores">{overdue} overdue {overdue === 1 ? 'chore' : 'chores'}</a>
+			{/if}
+			<span class="key key-chore" aria-hidden="true">Chores</span>
+			<span class="key key-event" aria-hidden="true">Events</span>
 		</div>
 	</div>
-
-	<ol class="days">
-		{#each week as d}
-			{@const items = itemsOn(d.date)}
-			<li class="day" class:today={d.date === today} class:empty={!items.length}>
-				<div class="day-tile">
-					<span class="dow">{d.dow}</span>
-					<span class="dnum num">{d.day}</span>
-				</div>
-				<div class="items">
-					{#each items as item}
-						{#if item.type === 'chore'}
-							{@const owner = item.assigneeId}
-							<article class="tile chore" class:done={item.done}>
-								<p class="tile-title">
-									{#if item.done}<Check size={14} strokeWidth={3} aria-label="Done" />{/if}
-									{item.title}
-								</p>
-								<p class="tile-meta">
-									<Avatar name={nameOf(owner)} id={owner} size={20} />
-									{owner === me.id ? 'You' : firstName(owner)}
-								</p>
-							</article>
-						{:else}
-							{@const Icon = eventIcon[item.kind]}
-							<article class="tile event {item.kind}">
-								<p class="tile-title"><Icon size={14} aria-hidden="true" />{item.title}</p>
-								<p class="tile-meta num">{item.time}</p>
-							</article>
-						{/if}
-					{:else}
-						<p class="nothing">Nothing planned</p>
-					{/each}
-				</div>
-			</li>
-		{/each}
-	</ol>
+	<WeekStrip {days} {today} items={weekItems} onselect={(item) => open(item.type, item.raw)} />
 </section>
 
 <div class="lower">
 	<Card title="Groceries">
 		{#snippet action()}
-			<span class="count">{toBuy} to buy</span>
+			<a class="see-all" href="/groceries">{toBuy.length} to buy</a>
 		{/snippet}
-		<ul class="grocery">
-			{#each groceryList as g (g.id)}
-				<li>
-					<label class:bought={g.bought}>
-						<input type="checkbox" bind:checked={g.bought} />
-						<span>{g.name}</span>
-					</label>
-					<span class="added">{firstName(g.addedBy)}</span>
-				</li>
-			{/each}
-		</ul>
+		{#if toBuy.length}
+			<ul class="grocery">
+				{#each toBuy.slice(0, 6) as g (g.id)}
+					<li>
+						<button class="g-item" class:bought={g.bought} onclick={() => toggleGrocery(g)}>
+							<span class="box" class:on={g.bought} aria-hidden="true">
+								{#if g.bought}<Check size={13} strokeWidth={3} />{/if}
+							</span>
+							<span class="g-name">{g.name}</span>
+							<span class="added">{first(g.added_by)}</span>
+						</button>
+					</li>
+				{/each}
+			</ul>
+			{#if toBuy.length > 6}<a class="more" href="/groceries">and {toBuy.length - 6} more</a>{/if}
+		{:else}
+			<p class="none">The list is clear. <a href="/groceries">Add something</a></p>
+		{/if}
 	</Card>
 
 	<Card title="Recent expenses">
@@ -224,12 +236,12 @@
 			<ul class="expenses">
 				{#each recent as e (e.id)}
 					<li>
-						<Avatar name={memberName(e.paid_by)} id={e.paid_by} size={32} />
+						<Avatar name={nameOf(e.paid_by)} id={e.paid_by} size={32} />
 						<div>
 							<p class="exp-title">{e.description}</p>
-							<p class="exp-meta num">{memberFirst(e.paid_by)} paid on {shortDate(e.spent_on)}</p>
+							<p class="exp-meta num">{first(e.paid_by)} paid on {shortDate(e.spent_on)}</p>
 						</div>
-						<span class="exp-amt num">{fmt(e.amount_cents)}</span>
+						<span class="exp-amt num">{money(e.amount_cents)}</span>
 					</li>
 				{/each}
 			</ul>
@@ -239,17 +251,15 @@
 	</Card>
 </div>
 
-<Modal bind:open={dialogOpen} title={dialog?.kind === 'settle' ? 'Settle up' : 'Add an expense'}>
-	{#if dialogOpen && dialog?.kind === 'add'}
+<Modal bind:open={dialogOpen} title={dialogTitle}>
+	{#if dialogOpen && dialog?.kind === 'expense'}
 		<ExpenseForm {members} {meId} onsaved={saved} oncancel={() => (dialogOpen = false)} />
 	{:else if dialogOpen && dialog?.kind === 'settle'}
-		<SettleForm
-			transfer={dialog.transfer}
-			nameOf={memberName}
-			{meId}
-			onsaved={saved}
-			oncancel={() => (dialogOpen = false)}
-		/>
+		<SettleForm transfer={dialog.item} {nameOf} {meId} onsaved={saved} oncancel={() => (dialogOpen = false)} />
+	{:else if dialogOpen && dialog?.kind === 'chore'}
+		<ChoreForm {members} {meId} chore={dialog.item} onsaved={saved} oncancel={() => (dialogOpen = false)} />
+	{:else if dialogOpen && dialog?.kind === 'event'}
+		<EventForm event={dialog.item} onsaved={saved} oncancel={() => (dialogOpen = false)} />
 	{/if}
 </Modal>
 
@@ -279,7 +289,6 @@
 		display: flex;
 		gap: var(--sp-2);
 	}
-
 	.solo {
 		margin: calc(var(--sp-4) * -1) 0 var(--sp-8);
 	}
@@ -354,20 +363,14 @@
 	.ledger :global(.btn) {
 		justify-self: end;
 	}
-	.square,
-	.none {
-		color: var(--ink-muted);
-	}
 	.square {
 		padding: var(--sp-5);
 		border-radius: var(--r-md);
 		border: 1.5px dashed var(--line);
-	}
-	.none {
-		font-size: var(--text-sm);
+		color: var(--ink-muted);
 	}
 
-	/* week strip */
+	/* week */
 	.week {
 		margin-bottom: var(--sp-10);
 	}
@@ -375,6 +378,7 @@
 		display: flex;
 		align-items: baseline;
 		justify-content: space-between;
+		gap: var(--sp-4);
 		margin-bottom: var(--sp-4);
 	}
 	.week-head h2 {
@@ -382,9 +386,15 @@
 	}
 	.legend {
 		display: flex;
+		align-items: baseline;
 		gap: var(--sp-4);
 		font-size: var(--text-xs);
 		color: var(--ink-muted);
+	}
+	.overdue {
+		color: var(--owe);
+		font-weight: 600;
+		text-underline-offset: 3px;
 	}
 	.key::before {
 		content: '';
@@ -402,126 +412,31 @@
 		background: var(--lavender);
 	}
 
-	.days {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: grid;
-		grid-template-columns: repeat(7, minmax(0, 1fr));
-		gap: var(--sp-2);
-	}
-	.day {
-		display: grid;
-		grid-template-rows: auto 1fr;
-		gap: var(--sp-2);
-		min-height: 260px;
-	}
-	.day-tile {
-		display: flex;
-		align-items: baseline;
-		gap: 6px;
-		padding: var(--sp-3) var(--sp-4);
-		border-radius: var(--r-md);
-		background: var(--surface-sunk);
-	}
-	.dow {
-		font-size: var(--text-sm);
-		color: var(--ink-muted);
-	}
-	.dnum {
-		font-family: var(--font-display);
-		font-size: var(--text-2xl);
-		font-weight: 600;
-		letter-spacing: -0.03em;
-		line-height: 1;
-	}
-	.today .day-tile {
-		background: var(--lime);
-		color: var(--on-accent);
-	}
-	.today .dow {
-		color: var(--on-accent);
-	}
-	.items {
-		display: flex;
-		flex-direction: column;
-		gap: var(--sp-2);
-		padding: var(--sp-2);
-		border-radius: var(--r-md);
-		background: var(--surface);
-		box-shadow: var(--shadow-raised);
-	}
-	.today .items {
-		box-shadow: 0 0 0 1px var(--lime);
-	}
-	/* tinted fill + a solid edge in the same hue */
-	.tile {
-		padding: var(--sp-3);
-		border-radius: var(--r-sm);
-		border-left: 3px solid var(--edge);
-	}
-	.tile-title {
-		display: flex;
-		align-items: flex-start;
-		gap: 6px;
-		font-size: var(--text-sm);
-		font-weight: 600;
-		line-height: 1.3;
-	}
-	.tile-title :global(svg) {
-		flex: none;
-		margin-top: 2px;
-	}
-	.tile-meta {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		margin-top: 6px;
-		font-size: var(--text-xs);
-	}
-	.chore {
-		--edge: var(--sky);
-		background: var(--sky-tint);
-		color: var(--sky-ink);
-	}
-	.chore.done {
-		opacity: 0.5;
-	}
-	.chore.done .tile-title {
-		text-decoration: line-through;
-	}
-	.event {
-		--edge: var(--lavender);
-		background: var(--lavender-tint);
-		color: var(--lavender-ink);
-	}
-	.event.party {
-		background: var(--lavender);
-		color: var(--on-accent);
-	}
-	.event.quiet {
-		--edge: var(--peach);
-		background: var(--peach-tint);
-		color: var(--peach-ink);
-	}
-	.nothing {
-		margin: auto;
-		font-size: var(--text-xs);
-		color: var(--ink-faint);
-	}
-
 	/* lower cards */
 	.lower {
 		display: grid;
 		grid-template-columns: 1fr 1.3fr;
 		gap: var(--sp-6);
 	}
-	.count,
-	.see-all {
+	.see-all,
+	.more {
+		font-size: var(--text-sm);
+		color: var(--ink-muted);
+		text-underline-offset: 3px;
+	}
+	.see-all:hover,
+	.more:hover {
+		color: var(--ink);
+	}
+	.more {
+		display: inline-block;
+		margin-top: var(--sp-3);
+	}
+	.none {
 		font-size: var(--text-sm);
 		color: var(--ink-muted);
 	}
-	.see-all:hover {
+	.none a {
 		color: var(--ink);
 	}
 	.grocery,
@@ -530,31 +445,43 @@
 		margin: 0;
 		padding: 0;
 	}
-	.grocery li {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
+	.grocery li + li,
+	.expenses li + li {
 		border-top: 1px solid var(--line);
 	}
-	.grocery li:first-child,
-	.expenses li:first-child {
-		border-top: none;
-	}
-	.grocery label {
+	.g-item {
+		width: 100%;
 		display: flex;
 		align-items: center;
 		gap: var(--sp-3);
 		padding: var(--sp-3) 0;
+		border: none;
+		background: none;
+		text-align: left;
 		cursor: pointer;
-		flex: 1;
 	}
-	.grocery input {
+	.box {
+		display: grid;
+		place-items: center;
+		flex: none;
 		width: 20px;
 		height: 20px;
-		accent-color: var(--lime);
-		cursor: pointer;
+		border: 2px solid var(--line-strong);
+		border-radius: 5px;
+		color: var(--on-accent);
 	}
-	.grocery .bought span {
+	.g-item:hover .box {
+		border-color: var(--lime);
+	}
+	.box.on {
+		background: var(--lime);
+		border-color: var(--lime);
+	}
+	.g-name {
+		flex: 1;
+		min-width: 0;
+	}
+	.bought .g-name {
 		color: var(--ink-faint);
 		text-decoration: line-through;
 	}
@@ -568,7 +495,6 @@
 		align-items: center;
 		gap: var(--sp-3);
 		padding: var(--sp-3) 0;
-		border-top: 1px solid var(--line);
 	}
 	.exp-title {
 		font-weight: 600;
@@ -581,16 +507,6 @@
 		font-family: var(--font-display);
 		font-weight: 600;
 		font-size: var(--text-lg);
-	}
-
-	/* tablet */
-	@media (max-width: 1100px) {
-		.days {
-			grid-template-columns: repeat(4, minmax(0, 1fr));
-		}
-		.day {
-			min-height: 180px;
-		}
 	}
 
 	/* phone */
@@ -626,33 +542,9 @@
 		.settle-gap {
 			display: none;
 		}
-
-		/* week becomes an agenda: day tile on the left, items on the right */
-		.days {
-			grid-template-columns: 1fr;
-		}
-		.day {
-			grid-template-rows: none;
-			grid-template-columns: 64px 1fr;
-			min-height: 0;
-		}
-		.day-tile {
+		.week-head {
 			flex-direction: column;
-			align-items: center;
-			justify-content: center;
-			gap: 2px;
-			padding: var(--sp-2);
-		}
-		.dnum {
-			font-size: var(--text-xl);
-		}
-		.day.empty .items {
-			background: transparent;
-			box-shadow: none;
-			justify-content: center;
-		}
-		.nothing {
-			margin: 0;
+			gap: var(--sp-1);
 		}
 		.lower {
 			grid-template-columns: 1fr;
