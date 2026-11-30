@@ -1,0 +1,70 @@
+<!--
+  Input.svelte
+  Description: Labeled text input with an optional hint and error message.
+  Inputs: label, value (bindable), error, hint, plus any normal <input> attributes
+  Authors: Group 12 (Will Godderz et al.)
+  Created: 2026-11-30
+-->
+<script>
+	let { label, value = $bindable(''), error = '', hint = '', id, ...rest } = $props();
+
+	const inputId = id ?? `in-${Math.random().toString(36).slice(2, 8)}`;
+</script>
+
+<div class="field">
+	<label for={inputId}>{label}</label>
+	<input
+		id={inputId}
+		bind:value
+		class:invalid={!!error}
+		aria-invalid={!!error}
+		aria-describedby={error || hint ? `${inputId}-msg` : undefined}
+		{...rest}
+	/>
+	{#if error}
+		<p class="msg error" id="{inputId}-msg">{error}</p>
+	{:else if hint}
+		<p class="msg" id="{inputId}-msg">{hint}</p>
+	{/if}
+</div>
+
+<style>
+	.field {
+		display: grid;
+		gap: 6px;
+	}
+	label {
+		font-size: var(--text-sm);
+		font-weight: 550;
+	}
+	input {
+		height: 46px;
+		padding: 0 var(--sp-4);
+		border: 1px solid var(--line);
+		border-radius: var(--r-sm);
+		background: var(--surface);
+		transition: opacity 120ms var(--ease);
+	}
+	input::placeholder {
+		color: var(--ink-faint);
+	}
+	input:hover {
+		border-color: #c9ccc4;
+	}
+	input:focus-visible {
+		border-color: var(--lavender-ink);
+	}
+	input:disabled {
+		opacity: 0.5;
+	}
+	input.invalid {
+		border-color: var(--owe);
+	}
+	.msg {
+		font-size: var(--text-xs);
+		color: var(--ink-muted);
+	}
+	.msg.error {
+		color: var(--owe);
+	}
+</style>

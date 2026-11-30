@@ -1,0 +1,17 @@
+# docker-compose.yml
+# Description: Local Postgres for development. Start with `docker compose up -d db`.
+# Authors: Group 12 (Will Godderz et al.)
+# Created: 2026-11-30
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: roommate
+      POSTGRES_PASSWORD: roommate
+      POSTGRES_DB: roommate
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:

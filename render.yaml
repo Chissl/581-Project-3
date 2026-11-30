@@ -1,0 +1,29 @@
+# render.yaml
+# Description: Render Blueprint. One web service (builds Svelte, runs FastAPI which
+#              serves both the site and /api) plus one Postgres database.
+# Authors: Group 12 (Will Godderz et al.)
+# Created: 2026-11-30
+services:
+  - type: web
+    name: roommate-manager
+    runtime: python
+    branch: main
+    autoDeploy: true
+    buildCommand: >-
+      cd frontend && npm ci && npm run build &&
+      cd ../backend && pip install -r requirements.txt
+    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.2
+      - key: DATABASE_URL
+        fromDatabase:
+          name: roommate-db
+          property: connectionString
+      - key: SESSION_SECRET
+        generateValue: true
+
+databases:
+  - name: roommate-db
+    plan: free

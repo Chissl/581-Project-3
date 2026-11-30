@@ -1,0 +1,79 @@
+/*
+ * tokens.css
+ * Description: Design tokens for Roommate Manager. Every color, size, radius and
+ *              shadow in the app should come from here.
+ * Authors: Group 12 (Will Godderz et al.)
+ * Created: 2026-11-30
+ */
+
+:root {
+	/* shell — the dark rail and nav */
+	--shell: #141416;
+	--shell-raised: #222226;
+	--shell-line: #2e2e33;
+	--shell-text: #f2f2ee;
+	--shell-muted: #8c8c93;
+
+	/* canvas — the light working area */
+	--canvas: #f2f3ef;
+	--surface: #ffffff;
+	--surface-sunk: #e8eae4;
+	--line: #dfe1da;
+	--ink: #17181a;
+	--ink-muted: #5f6268;
+	--ink-faint: #8d9096;
+
+	/* accents */
+	--lime: #e2f26a;
+	--lime-deep: #cfe24a;
+	--lavender: #b7a4f4;
+	--lavender-tint: #ece7fd;
+	--lavender-ink: #5641b3;
+	--sky-tint: #dcebee;
+	--sky-ink: #2c5c68;
+	--peach-tint: #fbe5d6;
+	--peach-ink: #8a4a22;
+
+	/* meaning only: money direction */
+	--owe: #c2463a;
+	--owe-tint: #fbe7e4;
+	--owed: #2f8a5b;
+	--owed-tint: #e2f3e9;
+
+	/* type */
+	--font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+	--font-body: 'Inter Variable', system-ui, sans-serif;
+	--text-xs: 0.75rem;
+	--text-sm: 0.875rem;
+	--text-md: 1rem;
+	--text-lg: 1.25rem;
+	--text-xl: 1.625rem;
+	--text-2xl: 2.25rem;
+	--text-3xl: 3rem;
+
+	/* spacing (4px base) */
+	--sp-1: 4px;
+	--sp-2: 8px;
+	--sp-3: 12px;
+	--sp-4: 16px;
+	--sp-5: 20px;
+	--sp-6: 24px;
+	--sp-8: 32px;
+	--sp-10: 40px;
+	--sp-12: 48px;
+
+	/* radius — smaller things get tighter corners */
+	--r-sm: 10px;
+	--r-md: 16px;
+	--r-lg: 24px;
+	--r-canvas: 28px;
+	--r-pill: 999px;
+
+	/* depth: base → raised → overlay, tinted toward the ink color */
+	--shadow-raised: 0 1px 2px rgb(23 24 26 / 0.05), 0 2px 8px rgb(23 24 26 / 0.04);
+	--shadow-lift: 0 2px 4px rgb(23 24 26 / 0.05), 0 8px 24px rgb(23 24 26 / 0.07);
+	--shadow-overlay: 0 12px 32px rgb(23 24 26 / 0.14), 0 32px 64px rgb(23 24 26 / 0.1);
+
+	--focus-ring: 0 0 0 3px var(--canvas), 0 0 0 5px var(--lavender-ink);
+	--ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
