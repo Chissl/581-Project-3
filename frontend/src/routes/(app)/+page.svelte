@@ -10,9 +10,11 @@
 	import Button from '#lib/components/Button.svelte';
 	import Card from '#lib/components/Card.svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
+	import Notice from '#lib/components/Notice.svelte';
+	import { session, firstName as first } from '#lib/session.svelte.js';
+	// balances, chores, events etc. are still sample data until phases 3–4
 	import {
 		me,
-		household,
 		balances,
 		week,
 		today,
@@ -40,18 +42,39 @@
 
 	const shortDate = (iso) =>
 		new Date(iso + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+	const now = new Date();
+	const hour = now.getHours();
+	const greeting = hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : 'Evening';
+	const todayLabel = now.toLocaleDateString('en-US', {
+		weekday: 'long',
+		month: 'long',
+		day: 'numeric'
+	});
+
+	let house = $derived(session.household);
+	let alone = $derived(house.members.length === 1);
 </script>
 
 <header class="top">
 	<div>
-		<p class="where">{household.name}, Monday November 30</p>
-		<h1>Evening, {firstName(me.id)}</h1>
+		<p class="where">{house.name}, {todayLabel}</p>
+		<h1>{greeting}, {first(session.user.name)}</h1>
 	</div>
 	<div class="actions">
 		<Button variant="ghost" icon={Plus}>Add chore</Button>
 		<Button icon={Plus}>Add expense</Button>
 	</div>
 </header>
+
+{#if alone}
+	<div class="solo">
+		<Notice tone="info">
+			You're the only one here so far. Share code <strong class="num">{house.join_code}</strong>
+			with your roommates so they can join.
+		</Notice>
+	</div>
+{/if}
 
 <section class="money" aria-labelledby="bal-h">
 	<div class="net">
@@ -195,6 +218,14 @@
 	.actions {
 		display: flex;
 		gap: var(--sp-2);
+	}
+
+	.solo {
+		margin: calc(var(--sp-4) * -1) 0 var(--sp-8);
+	}
+	.solo strong {
+		color: var(--ink);
+		letter-spacing: 0.04em;
 	}
 
 	/* balance */

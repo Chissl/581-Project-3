@@ -18,3 +18,6 @@ DATABASE_URL = os.environ.get(
     "DATABASE_URL", "postgresql://roommate:roommate@localhost:5432/roommate"
 )
 SESSION_SECRET = os.environ.get("SESSION_SECRET", "dev-only-secret")
+
+# Render serves over https, so cookies are marked secure there; localhost is plain http
+COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "false").lower() == "true"
