@@ -38,7 +38,7 @@
 
 <svelte:head><title>Log in · Roommate Manager</title></svelte:head>
 
-<h1 class="auth-title">Log in</h1>
+<h1 class="auth-title spot-text" data-spot data-text="Log in">Log in</h1>
 <p class="auth-sub">Pick up where your house left off.</p>
 
 {#if session.expired}
@@ -55,7 +55,7 @@
 		error={errors.password}
 	/>
 	{#if formError}<Notice>{formError}</Notice>{/if}
-	<Button type="submit" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</Button>
+	<Button type="submit" disabled={busy} data-spot>{busy ? 'Logging in…' : 'Log in'}</Button>
 </form>
 
 <p class="auth-switch">New here? <a href="/register">Create an account</a></p>

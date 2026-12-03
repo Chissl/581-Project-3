@@ -52,7 +52,13 @@
 
 <svelte:head><title>Set up your household · Roommate Manager</title></svelte:head>
 
-<h1 class="auth-title">Hi {firstName(session.user?.name)}, where do you live?</h1>
+<h1
+	class="auth-title spot-text"
+	data-spot
+	data-text="Hi {firstName(session.user?.name)}, where do you live?"
+>
+	Hi {firstName(session.user?.name)}, where do you live?
+</h1>
 <p class="auth-sub">Start a household for your place, or join the one your roommates made.</p>
 
 <div class="switcher" role="tablist" aria-label="Household setup">
@@ -94,7 +100,7 @@
 		/>
 	{/if}
 	{#if formError}<Notice>{formError}</Notice>{/if}
-	<Button type="submit" disabled={busy}>
+	<Button type="submit" disabled={busy} data-spot>
 		{#if busy}Working…{:else if mode === 'create'}Create household{:else}Join household{/if}
 	</Button>
 </form>

@@ -19,6 +19,7 @@
 	/* canvas — the working area, one step lighter than the shell */
 	--canvas: #121215;
 	--surface: #1a1a1e;
+	--surface-hi: #202026; /* top of a card's soft vertical gradient */
 	--surface-sunk: #222227;
 	--line: #2a2a30;
 	--line-strong: #3a3a42;
@@ -79,6 +80,7 @@
 	--shadow-raised: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / 0.35);
 	--shadow-lift: 0 0 0 1px var(--line-strong), 0 8px 24px rgb(0 0 0 / 0.4);
 	--shadow-overlay: 0 0 0 1px var(--line-strong), 0 24px 64px rgb(0 0 0 / 0.6);
+	--edge-hi: inset 0 1px 0 rgb(255 255 255 / 0.05); /* faint top highlight on raised surfaces */
 
 	--focus-ring: 0 0 0 2px var(--canvas), 0 0 0 4px var(--lime);
 	--ease: cubic-bezier(0.2, 0.7, 0.2, 1);

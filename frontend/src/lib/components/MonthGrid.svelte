@@ -1,21 +1,21 @@
 <!--
   MonthGrid.svelte
-  Description: Five-week calendar grid (35 days from a Monday). Each day shows up
-               to three items with "+N more"; tap a day number to add an event on
-               that day. On phones it becomes a list of only the days with plans.
+  Description: Five-week calendar (35 days from a Monday) drawn as separate day
+               tiles. Each day lists up to three plans as compact rows (colored dot,
+               title, time) with "+N more"; tap a day number to add an event there.
+               On phones it becomes a list of only the days with plans.
   Inputs: start (Monday iso), today (iso), items [{ key, date, type, kind, title,
-          meta, done, sort }], onselect(item), onadd(iso)
+          meta, short, done, sort }], onselect(item), onadd(iso)
   Authors: Group 12 (Will Godderz et al.)
   Created: 2026-11-30
 -->
 <script>
-	import { Check, Moon, UserRound, PartyPopper, Sparkles } from '@lucide/svelte';
+	import { Check } from '@lucide/svelte';
 	import { addDays, longDate } from '#lib/format.js';
 
 	let { start, today, items = [], onselect, onadd } = $props();
 
 	const MAX = 3;
-	const icon = { quiet: Moon, guest: UserRound, party: PartyPopper, other: Sparkles };
 	const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 	let expanded = $state(new Set());
@@ -24,7 +24,7 @@
 		Array.from({ length: 35 }, (_, i) => {
 			const iso = addDays(start, i);
 			const d = new Date(`${iso}T12:00`);
-			// label the month on the 1st and on the very first cell so you're never lost
+			// label the month on the 1st and on the very first tile so you're never lost
 			const showMonth = i === 0 || d.getDate() === 1;
 			return {
 				iso,
@@ -57,38 +57,40 @@
 	}
 </script>
 
-{#snippet chip(item, showOwner = false)}
-	{@const Icon = icon[item.kind] ?? Sparkles}
-	<button class="chip {item.type} {item.kind ?? ''}" class:done={item.done} onclick={() => onselect?.(item)}>
-		{#if item.type === 'chore'}
-			{#if item.done}<Check size={12} strokeWidth={3} aria-label="Done" />{/if}
+{#snippet row(item, showOwner = false)}
+	<button class="row {item.type} {item.kind ?? ''}" class:done={item.done} onclick={() => onselect?.(item)}>
+		{#if item.type === 'chore' && item.done}
+			<Check size={11} strokeWidth={3} class="tick" aria-label="Done" />
 		{:else}
-			<Icon size={12} aria-hidden="true" />
+			<span class="dot" aria-hidden="true"></span>
 		{/if}
-		<span class="chip-title">{item.title}</span>
-		{#if item.short}<span class="chip-meta num">{item.short}</span>
-		{:else if showOwner && item.meta}<span class="chip-meta">{item.meta}</span>{/if}
+		<span class="t">{item.title}</span>
+		{#if item.short}<span class="m num">{item.short}</span>
+		{:else if showOwner && item.meta}<span class="m">{item.meta}</span>{/if}
 	</button>
 {/snippet}
 
+<div class="weekdays" aria-hidden="true">
+	{#each weekdays as w}<span>{w}</span>{/each}
+</div>
+
 <div class="grid" role="group" aria-label="Next five weeks">
-	{#each weekdays as w}
-		<div class="head" aria-hidden="true">{w}</div>
-	{/each}
 	{#each days as d (d.iso)}
 		{@const list = byDay.get(d.iso) ?? []}
 		{@const open = expanded.has(d.iso)}
 		<div class="cell" class:today={d.iso === today} class:past={d.past}>
-			<button class="num-btn" onclick={() => onadd?.(d.iso)} aria-label="Add event on {longDate(d.iso)}">
+			<div class="cell-head">
 				{#if d.month}<span class="month">{d.month}</span>{/if}
-				<span class="dnum">{d.day}</span>
-			</button>
-			<div class="chips">
+				<button class="num-btn" onclick={() => onadd?.(d.iso)} aria-label="Add event on {longDate(d.iso)}">
+					<span class="dnum num">{d.day}</span>
+				</button>
+			</div>
+			<div class="rows">
 				{#each open ? list : list.slice(0, MAX) as item (item.key)}
-					{@render chip(item)}
+					{@render row(item)}
 				{/each}
 				{#if !open && list.length > MAX}
-					<button class="more" onclick={() => expand(d.iso)}>+{list.length - MAX} more</button>
+					<button class="more" onclick={() => expand(d.iso)}>{list.length - MAX} more</button>
 				{/if}
 			</div>
 		</div>
@@ -102,12 +104,10 @@
 	{/if}
 	{#each agenda as d (d.iso)}
 		<section class="a-day" class:today={d.iso === today}>
-			<h3 class="a-date">
-				{d.iso === today ? 'Today' : longDate(d.iso)}
-			</h3>
+			<h3 class="a-date">{d.iso === today ? 'Today' : longDate(d.iso)}</h3>
 			<div class="a-items">
 				{#each byDay.get(d.iso) as item (item.key)}
-					{@render chip(item, true)}
+					{@render row(item, true)}
 				{/each}
 			</div>
 		</section>
@@ -115,45 +115,70 @@
 </div>
 
 <style>
+	.weekdays {
+		display: grid;
+		grid-template-columns: repeat(7, minmax(0, 1fr));
+		gap: 6px;
+		margin-bottom: var(--sp-2);
+		font-size: var(--text-xs);
+		font-weight: 600;
+		color: var(--ink-faint);
+	}
+	.weekdays span {
+		padding: 0 var(--sp-3);
+	}
+
+	/* separate day tiles with a small gutter between them */
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(7, minmax(0, 1fr));
-		border-radius: var(--r-md);
-		overflow: hidden;
-		background: var(--line);
-		box-shadow: var(--shadow-raised);
-		gap: 1px; /* the gap shows the background, drawing hairline cell borders */
-	}
-	.head {
-		padding: var(--sp-2) var(--sp-3);
-		background: var(--surface-sunk);
-		font-size: var(--text-xs);
-		font-weight: 600;
-		color: var(--ink-muted);
+		gap: 6px;
 	}
 	.cell {
-		min-height: 118px;
+		min-height: 124px;
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
-		padding: 6px;
-		background: var(--surface);
+		gap: 6px;
+		padding: var(--sp-2);
+		border-radius: 12px;
+		background: linear-gradient(180deg, var(--surface-hi), var(--surface));
+		box-shadow: var(--edge-hi), 0 0 0 1px var(--line);
 	}
 	.cell.past {
 		background: var(--canvas);
+		box-shadow: 0 0 0 1px var(--line);
 	}
 	.cell.past .dnum {
 		color: var(--ink-faint);
 	}
+	.cell.today {
+		background: linear-gradient(180deg, rgb(221 242 71 / 0.08), var(--surface) 70%);
+		box-shadow: 0 0 0 1px rgb(221 242 71 / 0.55), 0 8px 24px -12px rgb(221 242 71 / 0.35);
+	}
+
+	.cell-head {
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 6px;
+		min-height: 26px;
+	}
+	.month {
+		margin-right: auto;
+		padding-left: 4px;
+		font-size: 11px;
+		font-weight: 600;
+		color: var(--lavender-ink);
+	}
 	.num-btn {
-		align-self: flex-start;
-		display: inline-flex;
-		align-items: baseline;
-		gap: 4px;
-		padding: 2px 6px;
+		display: grid;
+		place-items: center;
+		min-width: 26px;
+		height: 26px;
+		padding: 0 6px;
 		border: none;
-		border-radius: var(--r-sm);
+		border-radius: var(--r-pill);
 		background: none;
 		cursor: pointer;
 	}
@@ -163,99 +188,98 @@
 	.dnum {
 		font-family: var(--font-display);
 		font-weight: 600;
-		font-size: var(--text-md);
-	}
-	.month {
-		font-size: var(--text-xs);
-		font-weight: 600;
-		color: var(--lavender-ink);
+		font-size: var(--text-sm);
 	}
 	.cell.today .num-btn {
 		background: var(--lime);
 		color: var(--on-accent);
 	}
 	.cell.today .month {
-		color: var(--on-accent);
-	}
-	.cell.today {
-		box-shadow: inset 0 0 0 1px var(--lime);
+		color: var(--lime);
 	}
 
-	.chips {
+	/* compact plan rows: dot, title, time */
+	.rows {
 		display: grid;
-		gap: 3px;
+		gap: 2px;
 		min-width: 0;
 	}
-	.chip {
+	.row {
 		display: flex;
 		align-items: center;
-		gap: 4px;
+		gap: 6px;
 		width: 100%;
 		min-width: 0;
 		padding: 3px 6px;
 		border: none;
-		border-left: 2px solid var(--edge);
-		border-radius: 4px;
+		border-radius: 6px;
+		background: none;
+		color: var(--ink);
 		font-size: 12px;
-		font-weight: 600;
-		line-height: 1.35;
+		font-weight: 500;
+		line-height: 1.4;
 		text-align: left;
 		cursor: pointer;
 	}
-	.chip:hover {
-		filter: brightness(1.2);
+	.row:hover {
+		background: var(--surface-sunk);
 	}
-	.chip :global(svg) {
+	.dot {
 		flex: none;
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: var(--c);
 	}
-	.chip-title {
+	.row :global(.tick) {
+		flex: none;
+		color: var(--sky);
+	}
+	.t {
 		flex: 1;
 		min-width: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	.chip-meta {
+	.m {
 		flex: none;
-		font-weight: 500;
-		opacity: 0.8;
+		font-size: 11px;
+		color: var(--ink-faint);
 	}
 	.chore {
-		--edge: var(--sky);
-		background: var(--sky-tint);
-		color: var(--sky-ink);
+		--c: var(--sky);
 	}
-	.chore.done {
-		opacity: 0.5;
-	}
-	.chore.done .chip-title {
+	.chore.done .t {
+		color: var(--ink-faint);
 		text-decoration: line-through;
 	}
 	.event {
-		--edge: var(--lavender);
-		background: var(--lavender-tint);
-		color: var(--lavender-ink);
-	}
-	.event.party {
-		background: var(--lavender);
-		color: var(--on-accent);
+		--c: var(--lavender);
 	}
 	.event.quiet {
-		--edge: var(--peach);
-		background: var(--peach-tint);
-		color: var(--peach-ink);
+		--c: var(--peach);
 	}
 	.event.other {
-		--edge: var(--line-strong);
-		background: var(--surface-sunk);
-		color: var(--ink);
+		--c: var(--ink-muted);
+	}
+	/* parties get a filled row so they stand out on the month */
+	.event.party {
+		background: rgb(180 160 255 / 0.18);
+		color: var(--lavender-ink);
+	}
+	.event.party:hover {
+		background: rgb(180 160 255 / 0.28);
+	}
+	.event.party .m {
+		color: var(--lavender-ink);
 	}
 	.more {
 		padding: 2px 6px;
 		border: none;
 		background: none;
 		color: var(--ink-muted);
-		font-size: 12px;
+		font-size: 11px;
 		font-weight: 600;
 		text-align: left;
 		cursor: pointer;
@@ -269,6 +293,7 @@
 	}
 
 	@media (max-width: 760px) {
+		.weekdays,
 		.grid {
 			display: none;
 		}
@@ -289,13 +314,15 @@
 		}
 		.a-items {
 			display: grid;
-			gap: 6px;
+			gap: 4px;
+			padding: var(--sp-2);
+			border-radius: 12px;
+			background: var(--surface);
+			box-shadow: var(--edge-hi), 0 0 0 1px var(--line);
 		}
-		.a-items .chip {
-			padding: var(--sp-3);
+		.a-items .row {
+			padding: var(--sp-2) var(--sp-3);
 			font-size: var(--text-sm);
-			border-left-width: 3px;
-			border-radius: var(--r-sm);
 		}
 		.nothing {
 			padding: var(--sp-5);

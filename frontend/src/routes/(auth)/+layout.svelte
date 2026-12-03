@@ -10,6 +10,7 @@
 	import { page } from '$app/state';
 	import { House, Check, Moon } from '@lucide/svelte';
 	import { session } from '#lib/session.svelte.js';
+	import AuthBackdrop from '#lib/components/AuthBackdrop.svelte';
 
 	let { children } = $props();
 
@@ -24,13 +25,16 @@
 
 <div class="auth">
 	<aside class="pitch" aria-hidden="true">
+		<AuthBackdrop />
 		<div class="brand">
-			<span class="mark"><House size={20} strokeWidth={2.4} /></span>
-			Roommate Manager
+			<span class="mark"><House size={28} strokeWidth={2.2} /></span>
+			<span class="spot-text" data-spot data-text="Roommate Manager">Roommate Manager</span>
 		</div>
 
 		<div class="preview">
-			<p class="headline">Rent, chores and groceries, settled between roommates.</p>
+			<p class="headline spot-text" data-spot data-text="Rent, chores and groceries, settled between roommates.">
+				Rent, chores and groceries, settled between roommates.
+			</p>
 			<div class="tiles">
 				<div class="tile money">
 					<span>You owe Ethan</span>
@@ -85,6 +89,22 @@
 			var(--canvas);
 		box-shadow: inset 0 0 0 1px var(--shell-line);
 	}
+	/* keep the brand and headline above the drifting tiles */
+	.brand,
+	.preview {
+		position: relative;
+		z-index: 1;
+	}
+	/* darkens the corner behind the headline so it stays easy to read */
+	.pitch::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background:
+			radial-gradient(85% 60% at 0% 100%, rgb(18 18 21 / 0.95), transparent 80%),
+			radial-gradient(60% 26% at 0% 0%, rgb(18 18 21 / 0.96) 35%, transparent 90%);
+		pointer-events: none;
+	}
 	.brand,
 	.mobile-brand {
 		display: flex;
@@ -94,6 +114,18 @@
 		font-weight: 600;
 		font-size: var(--text-lg);
 		letter-spacing: -0.02em;
+	}
+	/* the desktop logo is the panel's anchor, so it gets more size */
+	.brand {
+		gap: var(--sp-4);
+		font-size: 2rem;
+		font-weight: 700;
+		letter-spacing: -0.03em;
+	}
+	.brand .mark {
+		width: 56px;
+		height: 56px;
+		border-radius: 16px;
 	}
 	.mark {
 		display: grid;
@@ -105,6 +137,7 @@
 		color: var(--on-accent);
 	}
 	.headline {
+		--spot-r: 85px; /* the big headline gets a wider glow */
 		max-width: 16ch;
 		font-family: var(--font-display);
 		font-size: clamp(2.25rem, 3.6vw, 3.25rem);
@@ -177,9 +210,19 @@
 	.mobile-brand {
 		display: none;
 	}
+	/* the form sits on a raised card, same surface and hairline edge as app cards */
 	.form-wrap {
 		width: 100%;
-		max-width: 400px;
+		max-width: 460px;
+		padding: var(--sp-10);
+		border-radius: var(--r-lg);
+		background: var(--surface);
+		/* lavender glow that hugs the card edges, echoing the art panel */
+		box-shadow:
+			var(--shadow-lift),
+			0 0 0 1px rgb(180 160 255 / 0.14),
+			0 0 28px rgb(180 160 255 / 0.16),
+			0 0 72px rgb(180 160 255 / 0.07);
 	}
 
 	@media (max-width: 860px) {
@@ -194,12 +237,17 @@
 			justify-items: stretch;
 			gap: var(--sp-10);
 			padding: var(--sp-8) var(--sp-4);
+			background: none;
 		}
 		.mobile-brand {
 			display: flex;
 		}
+		/* phones: no card, the form uses the full width */
 		.form-wrap {
 			max-width: none;
+			padding: 0;
+			background: none;
+			box-shadow: none;
 		}
 	}
 </style>
