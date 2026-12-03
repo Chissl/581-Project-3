@@ -191,8 +191,6 @@
 		align-content: center;
 		justify-items: center;
 		padding: var(--sp-10) var(--sp-6);
-		/* soft lavender haze behind the form, echoing the panel on the left */
-		background: radial-gradient(55% 60% at 50% 48%, rgb(180 160 255 / 0.16), transparent 72%);
 	}
 	.mobile-brand {
 		display: none;
@@ -204,7 +202,12 @@
 		padding: var(--sp-10);
 		border-radius: var(--r-lg);
 		background: var(--surface);
-		box-shadow: var(--shadow-lift);
+		/* lavender glow that hugs the card edges, echoing the art panel */
+		box-shadow:
+			var(--shadow-lift),
+			0 0 0 1px rgb(180 160 255 / 0.14),
+			0 0 28px rgb(180 160 255 / 0.16),
+			0 0 72px rgb(180 160 255 / 0.07);
 	}
 
 	@media (max-width: 860px) {
