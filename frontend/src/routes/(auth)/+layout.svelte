@@ -100,7 +100,7 @@
 		inset: 0;
 		background:
 			radial-gradient(85% 60% at 0% 100%, rgb(18 18 21 / 0.95), transparent 80%),
-			radial-gradient(55% 22% at 0% 0%, rgb(18 18 21 / 0.9), transparent 85%);
+			radial-gradient(60% 26% at 0% 0%, rgb(18 18 21 / 0.96) 35%, transparent 90%);
 		pointer-events: none;
 	}
 	.brand,

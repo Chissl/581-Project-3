@@ -35,7 +35,7 @@
 	{#each tiles as t, i}
 		<div class="slot" style:--i={i} style:--tint={t.tint}>
 			<div class="tile">
-				<t.icon size={52} strokeWidth={1.5} />
+				<t.icon strokeWidth={1.25} />
 			</div>
 		</div>
 	{/each}
@@ -48,49 +48,56 @@
 		container-type: size; /* lets the path below scale with the panel, not the window */
 		overflow: hidden;
 		pointer-events: none;
-		opacity: 0.6;
+		opacity: 0.5;
+		/* tiles fade in below the logo row so the brand stays clean */
+		-webkit-mask-image: linear-gradient(180deg, transparent 4%, #000 24%);
+		mask-image: linear-gradient(180deg, transparent 4%, #000 24%);
 	}
 
-	/* each slot rides the same diagonal path; negative delays spread them out
-	   evenly so the belt is already full when the page opens */
+	/* each slot rides the same long diagonal; negative delays space the 8 tiles
+	   evenly so about three big ones are on screen at once */
 	.slot {
 		position: absolute;
 		top: 0;
 		left: 0;
-		animation: drift 72s linear infinite;
-		animation-delay: calc(var(--i) * -9s);
+		animation: drift 108s linear infinite;
+		animation-delay: calc(var(--i) * -13.5s);
 		will-change: transform;
 	}
 	@keyframes drift {
 		from {
-			transform: translate(38cqw, -55cqh);
+			transform: translate(-78cqw, -150cqh);
 		}
 		to {
-			transform: translate(94cqw, 110cqh);
+			transform: translate(141cqw, 170cqh);
 		}
 	}
 
-	/* tall tilted card, fading out toward the bottom like an old photo strip */
+	/* big tilted card, fading out toward the bottom like an old photo strip */
 	.tile {
 		display: grid;
 		place-items: start center;
-		width: clamp(104px, 15cqw, 150px);
+		width: 30cqw;
 		aspect-ratio: 15 / 28;
-		padding-top: 18%;
-		border-radius: 20px;
+		padding-top: 22%;
+		border-radius: 28px;
 		border: 1px solid rgb(255 255 255 / 0.06);
-		background: linear-gradient(180deg, rgb(var(--tint) / 0.24), rgb(var(--tint) / 0.03) 75%);
-		color: rgb(var(--tint) / 0.85);
+		background: linear-gradient(180deg, rgb(var(--tint) / 0.2), rgb(var(--tint) / 0.02) 75%);
+		color: rgb(var(--tint) / 0.8);
 		transform: rotate(-12deg);
 		-webkit-mask-image: linear-gradient(180deg, #000 45%, transparent 100%);
 		mask-image: linear-gradient(180deg, #000 45%, transparent 100%);
 	}
+	.tile :global(svg) {
+		width: 48%;
+		height: auto;
+	}
 
-	/* no motion: lay the tiles out along the same diagonal, standing still */
+	/* no motion: the same diagonal, standing still */
 	@media (prefers-reduced-motion: reduce) {
 		.slot {
 			animation: none;
-			transform: translate(calc(var(--i) * 7cqw + 38cqw), calc(var(--i) * 20cqh - 30cqh));
+			transform: translate(calc(var(--i) * 27.4cqw - 64.3cqw), calc(var(--i) * 40cqh - 130cqh));
 		}
 	}
 </style>
