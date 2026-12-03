@@ -10,6 +10,7 @@
 	import { page } from '$app/state';
 	import { House, Check, Moon } from '@lucide/svelte';
 	import { session } from '#lib/session.svelte.js';
+	import AuthBackdrop from '#lib/components/AuthBackdrop.svelte';
 
 	let { children } = $props();
 
@@ -24,6 +25,7 @@
 
 <div class="auth">
 	<aside class="pitch" aria-hidden="true">
+		<AuthBackdrop />
 		<div class="brand">
 			<span class="mark"><House size={20} strokeWidth={2.4} /></span>
 			Roommate Manager
@@ -84,6 +86,22 @@
 			radial-gradient(90% 70% at 100% 0%, rgb(180 160 255 / 0.18), transparent 60%),
 			var(--canvas);
 		box-shadow: inset 0 0 0 1px var(--shell-line);
+	}
+	/* keep the brand and headline above the drifting tiles */
+	.brand,
+	.preview {
+		position: relative;
+		z-index: 1;
+	}
+	/* darkens the corner behind the headline so it stays easy to read */
+	.pitch::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background:
+			radial-gradient(85% 60% at 0% 100%, rgb(18 18 21 / 0.95), transparent 80%),
+			radial-gradient(55% 22% at 0% 0%, rgb(18 18 21 / 0.9), transparent 85%);
+		pointer-events: none;
 	}
 	.brand,
 	.mobile-brand {
