@@ -191,13 +191,20 @@
 		align-content: center;
 		justify-items: center;
 		padding: var(--sp-10) var(--sp-6);
+		/* soft lavender haze behind the form, echoing the panel on the left */
+		background: radial-gradient(55% 60% at 50% 48%, rgb(180 160 255 / 0.16), transparent 72%);
 	}
 	.mobile-brand {
 		display: none;
 	}
+	/* the form sits on a raised card, same surface and hairline edge as app cards */
 	.form-wrap {
 		width: 100%;
-		max-width: 400px;
+		max-width: 460px;
+		padding: var(--sp-10);
+		border-radius: var(--r-lg);
+		background: var(--surface);
+		box-shadow: var(--shadow-lift);
 	}
 
 	@media (max-width: 860px) {
@@ -212,12 +219,17 @@
 			justify-items: stretch;
 			gap: var(--sp-10);
 			padding: var(--sp-8) var(--sp-4);
+			background: none;
 		}
 		.mobile-brand {
 			display: flex;
 		}
+		/* phones: no card, the form uses the full width */
 		.form-wrap {
 			max-width: none;
+			padding: 0;
+			background: none;
+			box-shadow: none;
 		}
 	}
 </style>
