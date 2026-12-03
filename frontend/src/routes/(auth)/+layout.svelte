@@ -137,6 +137,7 @@
 		color: var(--on-accent);
 	}
 	.headline {
+		--spot-r: 85px; /* the big headline gets a wider glow */
 		max-width: 16ch;
 		font-family: var(--font-display);
 		font-size: clamp(2.25rem, 3.6vw, 3.25rem);
