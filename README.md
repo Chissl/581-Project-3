@@ -65,6 +65,160 @@ backend/seed.py             demo household
 render.yaml                 Render blueprint (web service + Postgres)
 ```
 
+### How a request flows (and where the rules are called)
+Every API route reads the request and calls **one** service function. The service applies the rules, then calls the data layer. The example below adds an expense:
+
+```
+browser ──POST /api/expenses──▶ api/expenses.py                 route: read the JSON body
+                                   │ 1. Depends(current_user)  → services/auth.current_user     logged in?
+                                   │ 2. expenses.create(...)   → services/expenses.py           the rules
+                                   ▼
+                              services/expenses.py
+                                   ├─ require_household(user)  → services/households.py         which house? (privacy gate)
+                                   ├─ check.text / check.day   → services/validation.py         input checks
+                                   ├─ splits.parse_amount / equal_split / custom_split → services/splits.py   money math
+                                   └─ data.create(...)         → data/expenses.py               SQL, in one transaction
+```
+
+1. **Login check first.** Each protected route has `user=Depends(current_user)` in its signature, so FastAPI runs [`api/deps.py`](backend/app/api/deps.py) before the route body. It reads the session cookie and calls `services/auth.current_user`. Without a valid session the request stops with a 401.
+2. **The route calls a service.** [`api/auth.py`](backend/app/api/auth.py), [`api/households.py`](backend/app/api/households.py), [`api/expenses.py`](backend/app/api/expenses.py) and [`api/household_items.py`](backend/app/api/household_items.py) (chores, groceries, events) contain no rules. Each route reads the request, calls one service function and returns its result.
+3. **The service applies the shared rules.**
+   - `require_household(user)` in [`services/households.py`](backend/app/services/households.py) runs first in nearly every service function. Every query is then limited to that household's id. That is what keeps each household's data private.
+   - [`services/validation.py`](backend/app/services/validation.py) holds the shared checks for text, dates, times and "is this person in the house".
+   - [`services/splits.py`](backend/app/services/splits.py) holds the money math: parsing amounts, equal and custom splits, balances and simplified debts.
+4. **The data layer runs the SQL** ([`backend/app/data/`](backend/app/data)).
+5. **Errors.** When a rule fails, the service raises `AppError("message", field="amount")`. [`main.py`](backend/app/main.py) turns that into `{"error": ..., "field": ...}`, and the form shows the message under the right input.
+
+[`seed.py`](backend/seed.py) also calls the services directly, so the demo data passes the same rules as real data. [`tests/test_splits.py`](backend/tests/test_splits.py) tests the money math on its own, with no database. The other test files go through the API the way a browser does.
+
+### Accounts, login and households
+- **Register** (`POST /api/auth/register`): the email, name and password (at least 8 characters) are checked. The password is hashed **and salted with bcrypt**, so only the hash is stored in `users.password_hash`.
+- **Sessions:** registering or logging in creates a random token (`secrets.token_urlsafe(32)`) stored in `sessions` with a 30-day expiry. It is sent back as an **httpOnly cookie** named `rm_session`, so page scripts can't read it. The browser sends it automatically on every later request.
+- **Log in** (`POST /api/auth/login`): the password is checked against the bcrypt hash. A wrong email and a wrong password get the same message, so the app doesn't reveal which emails have accounts.
+- **Log out** (`POST /api/auth/logout`): deletes the session row and clears the cookie.
+- **Create a household** (`POST /api/households`): generates a readable join code such as `K7Q-2MX`, with no easily confused characters like 0/O or 1/I. The household and your membership are saved in one transaction.
+- **Join a household** (`POST /api/households/join`): the code is tidied up first (`k7q 2mx` works too), then you are added to `household_members`. A user belongs to one household at a time.
+- **Frontend:**
+  - [`session.svelte.js`](frontend/src/lib/session.svelte.js) loads the current user and household from `/api/auth/me` and `/api/households/me`.
+  - The `(app)` layout sends you to `/login` if you are logged out, or to `/welcome` if you have no household yet.
+  - If a session expires while you're using the app, [`api.js`](frontend/src/lib/api.js) sends you to the login page with a note explaining why.
+
+### How the Render pieces connect
+- **`roommate-manager` (web service).** On each push to `main`, Render runs the build: `npm ci && npm run build` turns the Svelte app into static files in `frontend/build`, then `pip install` installs the Python packages. It then starts `uvicorn app.main:app`. That one process serves the website at `/` and the JSON API at `/api`.
+- **`roommate-db` (Postgres).** Render passes its connection string to the web service as `DATABASE_URL`. On startup the backend runs `schema.sql`, which only creates tables that are missing, so a new database sets itself up.
+- **Other environment variables:** `SESSION_SECRET` is generated by Render. `COOKIE_SECURE=true` makes the login cookie travel only over HTTPS. Locally, the same variables come from `.env`.
+
+## Database schema
+Defined in [`backend/schema.sql`](backend/schema.sql). Money is always **integer cents** (`2400` means $24.00).
+
+```
+users ──< household_members >── households
+  │                                 │
+  ├──< sessions                     ├──< expenses ──< expense_splits >── users
+  │                                 ├──< payments (from_user, to_user → users)
+  │                                 ├──< chores (assignee → users)
+  │                                 ├──< grocery_items (added_by → users)
+  │                                 └──< events (created_by → users)
+```
+`──<` means "one to many". Deleting a household deletes everything that belongs to it.
+
+**users**: one row per account
+| Column | Type | Notes |
+|---|---|---|
+| id | serial | primary key |
+| email | text | unique, stored lowercase |
+| name | text | display name |
+| password_hash | text | bcrypt hash (salted); never the plain password |
+| created_at | timestamptz | defaults to now |
+
+**sessions**: one row per logged-in browser
+| Column | Type | Notes |
+|---|---|---|
+| token | text | primary key; the value of the `rm_session` cookie |
+| user_id | integer | → users.id, deleted along with the user |
+| expires_at | timestamptz | 30 days after login |
+
+**households**
+| Column | Type | Notes |
+|---|---|---|
+| id | serial | primary key |
+| name | text | e.g. "1420 Ohio St." |
+| join_code | text | unique, e.g. `K7Q-2MX` |
+| created_at | timestamptz | defaults to now |
+
+**household_members**: which users live in which household
+| Column | Type | Notes |
+|---|---|---|
+| household_id | integer | → households.id |
+| user_id | integer | → users.id |
+| joined_at | timestamptz | used to list members in join order |
+| | | primary key is (household_id, user_id) |
+
+**expenses**: a shared purchase
+| Column | Type | Notes |
+|---|---|---|
+| id | serial | primary key |
+| household_id | integer | → households.id |
+| paid_by | integer | → users.id, who paid |
+| description | text | e.g. "Costco run" |
+| amount_cents | integer | must be > 0 |
+| spent_on | date | when it was bought |
+| created_at | timestamptz | defaults to now |
+
+**expense_splits**: how much of each expense each person owes
+| Column | Type | Notes |
+|---|---|---|
+| expense_id | integer | → expenses.id, deleted with the expense |
+| user_id | integer | → users.id |
+| amount_cents | integer | that person's share; all shares add up to the expense total |
+| | | primary key is (expense_id, user_id) |
+
+**payments**: settle-up payments between roommates
+| Column | Type | Notes |
+|---|---|---|
+| id | serial | primary key |
+| household_id | integer | → households.id |
+| from_user | integer | → users.id, who paid |
+| to_user | integer | → users.id, who received |
+| amount_cents | integer | must be > 0 |
+| paid_on | date | defaults to today |
+| created_at | timestamptz | defaults to now |
+
+**chores**
+| Column | Type | Notes |
+|---|---|---|
+| id | serial | primary key |
+| household_id | integer | → households.id |
+| title | text | e.g. "Take out trash" |
+| assignee_id | integer | → users.id, who is doing it |
+| due_on | date | due date |
+| done_at | timestamptz | empty until marked done |
+| created_at | timestamptz | defaults to now |
+
+**grocery_items**
+| Column | Type | Notes |
+|---|---|---|
+| id | serial | primary key |
+| household_id | integer | → households.id |
+| name | text | e.g. "Oat milk" |
+| added_by | integer | → users.id |
+| bought | boolean | false until checked off |
+| created_at | timestamptz | defaults to now |
+
+**events**: the house calendar
+| Column | Type | Notes |
+|---|---|---|
+| id | serial | primary key |
+| household_id | integer | → households.id |
+| title | text | e.g. "Finals quiet hours" |
+| kind | text | one of `guest`, `party`, `quiet`, `other` |
+| starts_at | timestamptz | start date and time |
+| ends_at | timestamptz | optional; an end before the start means the event runs overnight |
+| created_by | integer | → users.id |
+| created_at | timestamptz | defaults to now |
+
+**How balances come from these tables:** your balance = (what you paid in `expenses`) − (your shares in `expense_splits`) + (payments you sent) − (payments you received). The app adds this up for everyone, then `splits.simplify` reduces it to the fewest "who owes whom" payments.
+
 ## Run locally
 You need Docker Desktop, Node 20+, and Python 3.12+.
 
