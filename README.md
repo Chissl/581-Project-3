@@ -111,16 +111,40 @@ browser ──POST /api/expenses──▶ api/expenses.py                 route:
 ## Database schema
 Defined in [`backend/schema.sql`](backend/schema.sql). Money is always **integer cents** (`2400` means $24.00).
 
-```
-users ──< household_members >── households
-  │                                 │
-  ├──< sessions                     ├──< expenses ──< expense_splits >── users
-  │                                 ├──< payments (from_user, to_user → users)
-  │                                 ├──< chores (assignee → users)
-  │                                 ├──< grocery_items (added_by → users)
-  │                                 └──< events (created_by → users)
-```
-`──<` means "one to many". Deleting a household deletes everything that belongs to it.
+**Tables at a glance**
+| Table | One row per | Used for |
+|---|---|---|
+| users | account | logging in, names on everything |
+| sessions | logged-in browser | remembering who is logged in (cookie token) |
+| households | household | the shared space and its join code |
+| household_members | person in a household | who lives where |
+| expenses | shared purchase | what was bought, how much, who paid |
+| expense_splits | person's share of an expense | who owes what for each expense |
+| payments | settle-up payment | clearing balances between roommates |
+| chores | chore | assignee, due date, done or not |
+| grocery_items | grocery list item | the shared shopping list |
+| events | calendar event | guests, parties, quiet hours, other |
+
+**Relationships**
+| Table | Column | Points to | Relationship | When the parent is deleted |
+|---|---|---|---|---|
+| sessions | user_id | users.id | a user has many sessions | sessions are deleted |
+| household_members | household_id | households.id | a household has many members | memberships are deleted |
+| household_members | user_id | users.id | a user can be a member | memberships are deleted |
+| expenses | household_id | households.id | a household has many expenses | expenses are deleted |
+| expenses | paid_by | users.id | the person who paid | not allowed while the expense exists |
+| expense_splits | expense_id | expenses.id | an expense has many shares | shares are deleted |
+| expense_splits | user_id | users.id | the person who owes the share | not allowed while the share exists |
+| payments | household_id | households.id | a household has many payments | payments are deleted |
+| payments | from_user / to_user | users.id | the payer and the receiver | not allowed while the payment exists |
+| chores | household_id | households.id | a household has many chores | chores are deleted |
+| chores | assignee_id | users.id | the person doing it | set to empty |
+| grocery_items | household_id | households.id | a household has many items | items are deleted |
+| grocery_items | added_by | users.id | who added it | set to empty |
+| events | household_id | households.id | a household has many events | events are deleted |
+| events | created_by | users.id | who created it | set to empty |
+
+Deleting a household deletes everything that belongs to it.
 
 **users**: one row per account
 | Column | Type | Notes |
@@ -217,7 +241,15 @@ users ──< household_members >── households
 | created_by | integer | → users.id |
 | created_at | timestamptz | defaults to now |
 
-**How balances come from these tables:** your balance = (what you paid in `expenses`) − (your shares in `expense_splits`) + (payments you sent) − (payments you received). The app adds this up for everyone, then `splits.simplify` reduces it to the fewest "who owes whom" payments.
+**How balances come from these tables**
+| Part of your balance | Comes from | Effect |
+|---|---|---|
+| What you paid for the house | `expenses.amount_cents` where `paid_by` is you | adds to your balance |
+| Your share of each expense | `expense_splits.amount_cents` where `user_id` is you | subtracts from it |
+| Settle-up payments you sent | `payments.amount_cents` where `from_user` is you | adds to it |
+| Settle-up payments you received | `payments.amount_cents` where `to_user` is you | subtracts from it |
+
+A positive balance means the house owes you, and a negative one means you owe. The app works this out for everyone, then `splits.simplify` reduces it to the fewest "who owes whom" payments.
 
 ## Run locally
 You need Docker Desktop, Node 20+, and Python 3.12+.
