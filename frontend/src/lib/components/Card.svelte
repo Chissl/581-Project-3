@@ -1,19 +1,23 @@
 <!--
   Card.svelte
-  Description: A raised white surface for grouping content. Use sparingly — not
+  Description: A raised surface for grouping content. Use sparingly — not
                everything needs to be a card.
-  Inputs: title (optional heading), action (optional snippet beside the title), children
+  Inputs: title (optional heading), sub (optional one-line description),
+          action (optional snippet beside the title), children
   Authors: Group 12 (Will Godderz et al.)
   Created: 2026-11-30
 -->
 <script>
-	let { title = '', action, children, ...rest } = $props();
+	let { title = '', sub = '', action, children, ...rest } = $props();
 </script>
 
 <section class="card" {...rest}>
 	{#if title || action}
 		<header>
-			{#if title}<h2>{title}</h2>{/if}
+			<div>
+				{#if title}<h2>{title}</h2>{/if}
+				{#if sub}<p class="sub">{sub}</p>{/if}
+			</div>
 			{@render action?.()}
 		</header>
 	{/if}
@@ -22,19 +26,29 @@
 
 <style>
 	.card {
-		background: var(--surface);
-		border-radius: var(--r-md);
-		box-shadow: var(--shadow-raised);
+		min-width: 0;
 		padding: var(--sp-6);
+		border-radius: var(--r-lg);
+		/* a barely-there vertical gradient + top highlight reads as a lit surface */
+		background: linear-gradient(180deg, var(--surface-hi), var(--surface) 120px);
+		box-shadow: var(--shadow-raised), var(--edge-hi);
 	}
 	header {
 		display: flex;
-		align-items: center;
+		flex-wrap: wrap;
+		align-items: flex-start;
 		justify-content: space-between;
 		gap: var(--sp-3);
-		margin-bottom: var(--sp-4);
+		margin-bottom: var(--sp-5);
 	}
 	h2 {
-		font-size: var(--text-lg);
+		font-size: var(--text-md);
+		font-weight: 600;
+		letter-spacing: -0.01em;
+	}
+	.sub {
+		margin-top: 2px;
+		font-size: var(--text-xs);
+		color: var(--ink-faint);
 	}
 </style>

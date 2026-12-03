@@ -182,3 +182,26 @@ form.auth-form .btn {
 .btn[data-spot]:hover:not(:disabled)::after {
 	opacity: 1;
 }
+
+/* small secondary link shaped like a pill, e.g. "See all" in a card header */
+.pill-link {
+	display: inline-flex;
+	align-items: center;
+	height: 28px;
+	padding: 0 var(--sp-3);
+	border-radius: var(--r-pill);
+	border: 1px solid var(--line);
+	background: var(--surface-sunk);
+	color: var(--ink-muted);
+	font-size: var(--text-xs);
+	font-weight: 600;
+	text-decoration: none;
+	white-space: nowrap;
+}
+.pill-link:hover {
+	color: var(--ink);
+	border-color: var(--line-strong);
+}
+.pill-link:active {
+	transform: scale(0.97);
+}
