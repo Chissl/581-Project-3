@@ -143,3 +143,42 @@ form.auth-form .btn {
 		transform: translateY(16px);
 	}
 }
+
+/* cursor spotlight (see lib/spotlight.js): the letters under the mouse light up.
+   a lime copy of the text sits on top, masked to a soft circle at the cursor */
+.spot-text {
+	position: relative;
+}
+.spot-text::before {
+	content: attr(data-text);
+	position: absolute;
+	inset: 0;
+	color: var(--lime);
+	text-shadow: 0 0 12px rgb(221 242 71 / 0.6);
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 220ms var(--ease);
+	-webkit-mask-image: radial-gradient(circle 50px at var(--mx, 50%) var(--my, 50%), #000 20%, transparent 75%);
+	mask-image: radial-gradient(circle 50px at var(--mx, 50%) var(--my, 50%), #000 20%, transparent 75%);
+}
+.spot-text:hover::before {
+	opacity: 1;
+}
+
+/* same idea on a button: a soft light that follows the cursor across it */
+.btn[data-spot] {
+	position: relative;
+	overflow: hidden;
+}
+.btn[data-spot]::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: radial-gradient(circle 45px at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.45), transparent 70%);
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 220ms var(--ease);
+}
+.btn[data-spot]:hover:not(:disabled)::after {
+	opacity: 1;
+}

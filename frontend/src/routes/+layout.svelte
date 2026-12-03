@@ -15,12 +15,14 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import { onMount } from 'svelte';
 	import { session, loadSession } from '#lib/session.svelte.js';
+	import { initSpotlight } from '#lib/spotlight.js';
 
 	let { children } = $props();
 	let failed = $state(false);
 
 	onMount(() => {
 		loadSession().catch(() => (failed = true));
+		return initSpotlight();
 	});
 </script>
 

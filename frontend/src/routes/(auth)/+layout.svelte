@@ -27,12 +27,14 @@
 	<aside class="pitch" aria-hidden="true">
 		<AuthBackdrop />
 		<div class="brand">
-			<span class="mark"><House size={20} strokeWidth={2.4} /></span>
-			Roommate Manager
+			<span class="mark"><House size={28} strokeWidth={2.2} /></span>
+			<span class="spot-text" data-spot data-text="Roommate Manager">Roommate Manager</span>
 		</div>
 
 		<div class="preview">
-			<p class="headline">Rent, chores and groceries, settled between roommates.</p>
+			<p class="headline spot-text" data-spot data-text="Rent, chores and groceries, settled between roommates.">
+				Rent, chores and groceries, settled between roommates.
+			</p>
 			<div class="tiles">
 				<div class="tile money">
 					<span>You owe Ethan</span>
@@ -112,6 +114,18 @@
 		font-weight: 600;
 		font-size: var(--text-lg);
 		letter-spacing: -0.02em;
+	}
+	/* the desktop logo is the panel's anchor, so it gets more size */
+	.brand {
+		gap: var(--sp-4);
+		font-size: 2rem;
+		font-weight: 700;
+		letter-spacing: -0.03em;
+	}
+	.brand .mark {
+		width: 56px;
+		height: 56px;
+		border-radius: 16px;
 	}
 	.mark {
 		display: grid;

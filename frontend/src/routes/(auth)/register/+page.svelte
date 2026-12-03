@@ -40,7 +40,7 @@
 
 <svelte:head><title>Create account · Roommate Manager</title></svelte:head>
 
-<h1 class="auth-title">Create your account</h1>
+<h1 class="auth-title spot-text" data-spot data-text="Create your account">Create your account</h1>
 <p class="auth-sub">Then start a household or join your roommates'.</p>
 
 <form class="auth-form" onsubmit={submit} novalidate>
@@ -55,7 +55,7 @@
 		error={errors.password}
 	/>
 	{#if formError}<Notice>{formError}</Notice>{/if}
-	<Button type="submit" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</Button>
+	<Button type="submit" disabled={busy} data-spot>{busy ? 'Creating account…' : 'Create account'}</Button>
 </form>
 
 <p class="auth-switch">Already have an account? <a href="/login">Log in</a></p>
